@@ -23,8 +23,18 @@ func get_speed() -> float:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var mouse_pos = get_viewport().get_mouse_position()
+		var camera = get_tree().get_root().find_child("Camera", true, false)
+		if camera:
+			# Convert screen position to world position taking camera into account
+			mouse_pos = camera.get_screen_center_position() + (mouse_pos - get_viewport().get_visible_rect().size / 2.0) / camera.zoom
+
+		var click_marker = get_tree().get_root().find_child("ClickMarker", true, false)
+		if click_marker and click_marker.has_method("add_marker"):
+			click_marker.add_marker(mouse_pos)
+
 		var space_state = get_world_2d().direct_space_state
-		var query = PhysicsPointQueryParameters2D.create(mouse_pos)
+		var query = PhysicsPointQueryParameters2D.new()
+		query.position = mouse_pos
 		var results = space_state.intersect_point(query)
 
 		for result in results:
@@ -41,6 +51,8 @@ func _on_chegou(alvo: Node2D) -> void:
 		return
 
 	if _alvo_coleta != null and is_instance_valid(_alvo_coleta):
+		# Stop movement tracking while collecting
+		_movement_system.parar(self)
 		_iniciar_coleta(_alvo_coleta)
 
 func _on_travado(alvo: Node2D) -> void:
