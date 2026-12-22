@@ -10,7 +10,7 @@ func _initialize():
 		quit(1)
 	
 	var main = scene.instantiate()
-	if not main:
+	if not main: 
 		push_error("Falha ao instanciar cena principal")
 		quit(1)
 	
