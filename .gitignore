@@ -1,0 +1,31 @@
+# Godot 4
+.godot/
+*.pid
+*.tmp
+*.log
+*.bak
+*.cache
+
+# Build exports
+export/
+*.pck
+*.exe
+*.apk
+*.ipa
+*.app
+
+# Editor/IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+Thumbs.db
+.DS_Store
+Desktop.ini
+
+# Python
+__pycache__/
+*.pyc
