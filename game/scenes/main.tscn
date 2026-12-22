@@ -1,12 +1,17 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/player.gd" id="1_player"]
+[ext_resource type="Script" path="res://scripts/systems/movimento.gd" id="2_movimento"]
+[ext_resource type="Script" path="res://scripts/core/worker.gd" id="3_worker"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]
 x = 16
 y = 16
 
 [node name="Main" type="Node2D"]
+[node name="MovementSystem" type="Node" parent="."]
+script = ExtResource("2_movimento")
+
 [node name="Player" type="CharacterBody2D" parent="."]
 script = ExtResource("1_player")
 position = Vector2(640, 360)
@@ -17,4 +22,16 @@ collision_mask = 1
 modulate = Color(0.2, 0.6, 1, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
+shape = SubResource("RectangleShape2D_1")
+
+[node name="Worker" type="CharacterBody2D" parent="."]
+script = ExtResource("3_worker")
+position = Vector2(400, 300)
+collision_layer = 1
+collision_mask = 1
+
+[node name="Sprite2D" type="Sprite2D" parent="Worker"]
+modulate = Color(1, 0.6, 0.2, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Worker"]
 shape = SubResource("RectangleShape2D_1")
