@@ -1,0 +1,37 @@
+[application]
+
+config/name="Gerenciamento Nova Lands"
+config/icon="res://assets/icon.svg"
+run/main_scene="res://scenes/main.tscn"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/resizable=true
+window/mode=0
+window/vsync_mode=1
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/quality/shadows/shadow_atlas_size=2048
+
+[input]
+
+move_left={
+"deadzone": 0.5,
+"events": [{"type": 3, "keycode": 37}, {"type": 3, "keycode": 65}]
+}
+move_right={
+"deadzone": 0.5,
+"events": [{"type": 3, "keycode": 39}, {"type": 3, "keycode": 68}]
+}
+move_up={
+"deadzone": 0.5,
+"events": [{"type": 3, "keycode": 38}, {"type": 3, "keycode": 87}]
+}
+move_down={
+"deadzone": 0.5,
+"events": [{"type": 3, "keycode": 40}, {"type": 3, "keycode": 83}]
+}
