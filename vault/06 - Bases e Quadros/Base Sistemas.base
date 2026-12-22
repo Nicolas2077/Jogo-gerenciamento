@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "name": "Base Sistemas",
+  "description": "Base de dados dos sistemas do jogo com status, arquivos e responsáveis",
+  "filters": {
+    "and": [
+      {
+        "property": "tags",
+        "operator": "contains",
+        "value": "sistema"
+      }
+    ]
+  },
+  "views": [
+    {
+      "type": "table",
+      "name": "Tabela Sistemas",
+      "sort": [
+        {
+          "property": "estado",
+          "direction": "asc"
+        }
+      ],
+      "columns": [
+        "nome",
+        "estado",
+        "arquivo_principal",
+        "teste",
+        "ultima_atualizacao"
+      ]
+    },
+    {
+      "type": "list",
+      "name": "Lista por Estado",
+      "groupBy": "estado",
+      "sort": [
+        {
+          "property": "nome",
+          "direction": "asc"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "name": "nome",
+      "type": "text"
+    },
+    {
+      "name": "estado",
+      "type": "select",
+      "options": {
+        "EXISTE": { "color": "green" },
+        "PLANEJADO": { "color": "yellow" },
+        "EM_ANDAMENTO": { "color": "blue" },
+        "BLOQUEADO": { "color": "red" }
+      }
+    },
+    {
+      "name": "arquivo_principal",
+      "type": "text"
+    },
+    {
+      "name": "teste",
+      "type": "text"
+    },
+    {
+      "name": "ultima_atualizacao",
+      "type": "date"
+    }
+  ]
+}

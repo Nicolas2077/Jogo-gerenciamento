@@ -1,26 +1,105 @@
 extends CharacterBody2D
+class_name Worker
 
 @export var speed: float = 200.0
 
 var _movement_system: Node
+var _inventario: InventarioSystem
+var _alvo_coleta: ResourceNode = null
+var _esta_coletando: bool = false
+var _tempo_coleta: float = 0.0
+var _tempo_coleta_total: float = 0.0
 
 func _ready() -> void:
 	_movement_system = get_node("/root/Main/MovementSystem")
 	_movement_system.chegou.connect(_on_chegou)
 	_movement_system.travado.connect(_on_travado)
 
+	_inventario = get_node("/root/Main/InventarioSystem")
+
 func get_speed() -> float:
 	return speed
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var destino = get_viewport().get_mouse_position()
-		_movement_system.ir_para(self, destino)
+		var mouse_pos = get_viewport().get_mouse_position()
+		var space_state = get_world_2d().direct_space_state
+		var query = PhysicsPointQueryParameters2D.create(mouse_pos)
+		var results = space_state.intersect_point(query)
+
+		for result in results:
+			var collider = result.collider
+			if collider is ResourceNode:
+				ir_para_recurso(collider)
+				return
+
+		_cancelar_coleta_atual()
+		_movement_system.ir_para(self, mouse_pos)
 
 func _on_chegou(alvo: Node2D) -> void:
-	if alvo == self:
-		print("Worker chegou ao destino")
+	if alvo != self:
+		return
+
+	if _alvo_coleta != null and is_instance_valid(_alvo_coleta):
+		_iniciar_coleta(_alvo_coleta)
 
 func _on_travado(alvo: Node2D) -> void:
 	if alvo == self:
 		print("Worker travado")
+		_cancelar_coleta_atual()
+
+func ir_para_recurso(recurso: ResourceNode) -> void:
+	if not is_instance_valid(recurso):
+		return
+
+	_cancelar_coleta_atual()
+	_alvo_coleta = recurso
+	_movement_system.ir_para(self, recurso.global_position)
+
+func _iniciar_coleta(recurso: ResourceNode) -> void:
+	if _esta_coletando:
+		return
+
+	if not is_instance_valid(recurso):
+		_alvo_coleta = null
+		return
+
+	_esta_coletando = true
+	_tempo_coleta = 0.0
+
+	if recurso.definition != null:
+		_tempo_coleta_total = recurso.definition.tempo_coleta
+	else:
+		_tempo_coleta_total = 1.0
+
+func _cancelar_coleta_atual() -> void:
+	if _esta_coletando or _alvo_coleta != null:
+		_esta_coletando = false
+		_tempo_coleta = 0.0
+		_alvo_coleta = null
+		print("Coleta cancelada")
+
+func _physics_process(delta: float) -> void:
+	if _esta_coletando and is_instance_valid(_alvo_coleta):
+		_tempo_coleta += delta
+		if _tempo_coleta >= _tempo_coleta_total:
+			_finalizar_coleta()
+	elif _esta_coletando and not is_instance_valid(_alvo_coleta):
+		_cancelar_coleta_atual()
+
+func _finalizar_coleta() -> void:
+	if not is_instance_valid(_alvo_coleta):
+		_cancelar_coleta_atual()
+		return
+
+	var colhido = _alvo_coleta.coletar(1)
+	if colhido > 0:
+		_inventario.adicionar(_alvo_coleta.resource_id, colhido)
+
+	if _alvo_coleta.quantidade_restante <= 0 or not is_instance_valid(_alvo_coleta):
+		_alvo_coleta = null
+		_esta_coletando = false
+		_tempo_coleta = 0.0
+	else:
+		_tempo_coleta = 0.0
+		_iniciar_coleta(_alvo_coleta)
