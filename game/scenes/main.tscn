@@ -1,16 +1,26 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/systems/movimento.gd" id="2_movimento"]
 [ext_resource type="Script" path="res://scripts/core/worker.gd" id="3_worker"]
+[ext_resource type="Script" path="res://scripts/systems/inventario.gd" id="4_inventario"]
+[ext_resource type="Script" path="res://scripts/systems/recurso.gd" id="5_recurso"]
+[ext_resource type="Script" path="res://scripts/ui/inventario_ui.gd" id="6_ui"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]
 x = 16
 y = 16
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_2"]
+x = 24
+y = 24
+
 [node name="Main" type="Node2D"]
 [node name="MovementSystem" type="Node" parent="."]
 script = ExtResource("2_movimento")
+
+[node name="InventarioSystem" type="Node" parent="."]
+script = ExtResource("4_inventario")
 
 [node name="Player" type="CharacterBody2D" parent="."]
 script = ExtResource("1_player")
@@ -35,3 +45,67 @@ modulate = Color(1, 0.6, 0.2, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Worker"]
 shape = SubResource("RectangleShape2D_1")
+
+[node name="Tree1" type="StaticBody2D" parent="."]
+script = ExtResource("5_recurso")
+position = Vector2(200, 200)
+resource_id = "wood"
+quantidade_restante = 5
+
+[node name="Sprite2D" type="Sprite2D" parent="Tree1"]
+modulate = Color(0.3, 0.6, 0.2, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Tree1"]
+shape = SubResource("RectangleShape2D_2")
+
+[node name="Label" type="Label" parent="Tree1"]
+text = "Madeira: 5"
+horizontal_alignment = 1
+vertical_alignment = 1
+position = Vector2(0, -35)
+
+[node name="Tree2" type="StaticBody2D" parent="."]
+script = ExtResource("5_recurso")
+position = Vector2(800, 400)
+resource_id = "wood"
+quantidade_restante = 3
+
+[node name="Sprite2D" type="Sprite2D" parent="Tree2"]
+modulate = Color(0.3, 0.6, 0.2, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Tree2"]
+shape = SubResource("RectangleShape2D_2")
+
+[node name="Label" type="Label" parent="Tree2"]
+text = "Madeira: 3"
+horizontal_alignment = 1
+vertical_alignment = 1
+position = Vector2(0, -35)
+
+[node name="Rock1" type="StaticBody2D" parent="."]
+script = ExtResource("5_recurso")
+position = Vector2(1000, 200)
+resource_id = "stone"
+quantidade_restante = 4
+
+[node name="Sprite2D" type="Sprite2D" parent="Rock1"]
+modulate = Color(0.5, 0.5, 0.5, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Rock1"]
+shape = SubResource("RectangleShape2D_2")
+
+[node name="Label" type="Label" parent="Rock1"]
+text = "Pedra: 4"
+horizontal_alignment = 1
+vertical_alignment = 1
+position = Vector2(0, -35)
+
+[node name="UI" type="CanvasLayer" parent="."]
+script = ExtResource("6_ui")
+
+[node name="InventoryLabel" type="Label" parent="UI"]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 300.0
+offset_bottom = 50.0
+text = "Inventário: Madeira 0 | Pedra 0"

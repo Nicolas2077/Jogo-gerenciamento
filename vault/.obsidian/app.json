@@ -1,0 +1,36 @@
+{
+  "enabledPlugins": [
+    "canvas",
+    "outliner",
+    "properties-view"
+  ],
+  "disabledPlugins": [],
+  "themeOverride": "",
+  "promptDelete": true,
+  "newLinkFormat": "relative",
+  "alwaysUpdateLinks": true,
+  "attachmentFolderPath": "assets",
+  "newFileLocation": "folder",
+  "newFileFolderPath": "00 - Inicio",
+  "useMarkdownLinks": false,
+  "spellcheck": true,
+  "spellcheckLanguages": [
+    "pt-BR",
+    "en-US"
+  ],
+  "showLineNumber": false,
+  "tabSize": 4,
+  "readableLineLength": true,
+  "strictLineBreaks": false,
+  "showFrontmatter": true,
+  "foldHeading": true,
+  "foldIndent": true,
+  "showUnsupportedFiles": true,
+  "legacyEditor": false,
+  "livePreview": true,
+  "pdfExportSettings": {
+    "pageSize": "A4",
+    "margin": "1in",
+    "includeName": true
+  }
+}
