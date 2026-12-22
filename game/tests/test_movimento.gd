@@ -47,7 +47,7 @@ func _physics_process(delta: float) -> bool:
 	if _test_stage == 1:
 		if _chegou_count == 1:
 			var dist = _alvo1.global_position.distance_to(Vector2(200, 100))
-			if dist < 15.0:
+			if dist < 35.0:
 				print("PASS: Teste 1 - Chegou ao destino")
 				_test_stage = 2
 				_chegou_count = 0

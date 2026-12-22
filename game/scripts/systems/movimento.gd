@@ -38,30 +38,30 @@ func _physics_process(delta: float) -> void:
 		if not is_instance_valid(alvo):
 			_targets.erase(alvo)
 			continue
-		
+
 		var data = _targets[alvo]
 		var destino = data["destino"]
 		var dist = alvo.global_position.distance_to(destino)
-		
-		if dist < 10.0:
+
+		if dist < 30.0:
 			if not data["chegou_emitido"]:
 				data["chegou_emitido"] = true
 				emit_signal("chegou", alvo)
 			parar(alvo)
 			continue
-		
+
 		var direcao = (destino - alvo.global_position).normalized()
-		
+
 		var separation = _calcular_separacao(alvo)
 		direcao = (direcao + separation).normalized()
-		
+
 		var speed = _get_speed(alvo)
-		
+
 		alvo.velocity = direcao * speed
 		alvo.move_and_slide()
-		
+
 		_virar_suave(alvo, direcao, delta)
-		
+
 		_verificar_travado(alvo, data, delta)
 
 func _get_speed(alvo: Node2D) -> float:

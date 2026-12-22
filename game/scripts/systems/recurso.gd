@@ -6,6 +6,7 @@ class_name ResourceNode
 @export var definition: ResourceDefinition
 
 signal esgotado(node: ResourceNode)
+signal coletado(qtd: int, resource_name: String)
 
 func _ready() -> void:
 	if definition == null:
@@ -17,12 +18,6 @@ func _ready() -> void:
 	if definition != null:
 		if quantidade_restante <= 0:
 			quantidade_restante = definition.quantidade_padrao
-		var sprite = $Sprite2D
-		if sprite:
-			sprite.modulate = definition.cor
-		var label = $Label
-		if label:
-			label.text = definition.nome + ": " + str(quantidade_restante)
 
 func coletar(qtd: int = 1) -> int:
 	if quantidade_restante <= 0:
@@ -30,9 +25,9 @@ func coletar(qtd: int = 1) -> int:
 	var colhido = min(qtd, quantidade_restante)
 	quantidade_restante -= colhido
 
-	var label = $Label
-	if label and definition:
-		label.text = definition.nome + ": " + str(quantidade_restante)
+	if colhido > 0:
+		var res_name = definition.nome if definition else resource_id
+		emit_signal("coletado", colhido, res_name)
 
 	if quantidade_restante <= 0:
 		emit_signal("esgotado", self)

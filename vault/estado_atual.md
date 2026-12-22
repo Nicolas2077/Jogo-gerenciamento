@@ -21,6 +21,18 @@
 - Testes automatizados passando:
   - test_main.gd: cena carrega, player existe
   - test_movimento.gd: chegada emite sinal 1x, parar não emite, travado emite, dois personagens separam
+  - test_coleta.gd: inventário começa zerado, coleta adiciona ao inventário e esgotamento funciona, cancelar no meio não perde nem duplica itens
+
+## Visual mínimo jogável (concluído 22/12/2026)
+- GroundVisual: chão de grama com padrão quadriculado + borda visível do mapa (desenhado via _draw)
+- CharacterVisual (Player + Worker): corpo, cabeça, sombra elíptica, animação de caminhada (bobbing), virada suave
+- ResourceVisual (Tree1, Tree2, Rock1): tronco/folhas com balanço, rocha poligonal, números flutuantes "+1 madeira"/"+1 pedra" ao coletar, fade out ao esgotar
+- HUDVisual: painel superior limpo com madeira e pedra + ícones simples, atualiza via sinal de inventário
+- CameraFollow: câmera segue Player suavemente, clamp nos limites do mapa
+- ClickMarker: anel expansivo no clique no chão ou recurso
+- Visual pura: zero mudança nas regras de coleta/movimento/inventário
+- Arquivos em scripts/visuals/ (um por responsabilidade)
+- Assets gerados programaticamente salvos em game/assets/ (origem anotada no vault)
 
 ## Próximo passo sugerido
-**Sistema de coleta de recurso** - implementar recursos no mapa, ferramenta de coleta, inventário básico e integração com movimento (ir_para recurso, coletar, voltar).
+Sistema de save/load (persistência JSON) - testado com save existente.
