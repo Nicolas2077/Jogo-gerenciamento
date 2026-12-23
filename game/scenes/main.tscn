@@ -1,6 +1,7 @@
 [gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/player.gd" id="1_player"]
+[ext_resource type="Script" path="res://scripts/core/worker.gd" id="1_worker"]
 [ext_resource type="Script" path="res://scripts/systems/movimento.gd" id="2_movimento"]
 [ext_resource type="Script" path="res://scripts/systems/inventario.gd" id="4_inventario"]
 [ext_resource type="Script" path="res://scripts/systems/recurso.gd" id="5_recurso"]
@@ -42,6 +43,34 @@ collision_mask = 1
 script = ExtResource("8_char_visual")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
+shape = SubResource("RectangleShape2D_1")
+
+[node name="Worker1" type="CharacterBody2D" parent="."]
+script = ExtResource("1_worker")
+position = Vector2(580, 360)
+collision_layer = 1
+collision_mask = 1
+speed = 180.0
+worker_color = Color(0.9, 0.4, 0.2, 1.0)
+
+[node name="CharacterVisual" type="Node2D" parent="Worker1"]
+script = ExtResource("8_char_visual")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Worker1"]
+shape = SubResource("RectangleShape2D_1")
+
+[node name="Worker2" type="CharacterBody2D" parent="."]
+script = ExtResource("1_worker")
+position = Vector2(700, 360)
+collision_layer = 1
+collision_mask = 1
+speed = 180.0
+worker_color = Color(0.2, 0.8, 0.6, 1.0)
+
+[node name="CharacterVisual" type="Node2D" parent="Worker2"]
+script = ExtResource("8_char_visual")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Worker2"]
 shape = SubResource("RectangleShape2D_1")
 
 [node name="Tree1" type="StaticBody2D" parent="."]

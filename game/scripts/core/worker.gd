@@ -1,117 +1,151 @@
 extends CharacterBody2D
-class_name Worker
+class_name AutonomousWorker
 
-@export var speed: float = 200.0
+@export var speed: float = 180.0
+@export var worker_color: Color = Color(1.0, 0.5, 0.2, 1.0) # Laranja/distinto
 
 var _movement_system: Node
 var _inventario: InventarioSystem
-var _alvo_coleta: ResourceNode = null
-var _esta_coletando: bool = false
+var _alvo_recurso: Node2D = null
+var _alvo_base: Node2D = null
+
+enum State { IDLE, GOING_TO_RESOURCE, COLLECTING, GOING_TO_BASE, DELIVERING }
+var _state: State = State.IDLE
+
 var _tempo_coleta: float = 0.0
-var _tempo_coleta_total: float = 0.0
+var _tempo_coleta_total: float = 1.0
+var _idle_timer: float = 0.0
 
 func _ready() -> void:
-	_movement_system = get_node("/root/Main/MovementSystem")
-	_movement_system.chegou.connect(_on_chegou)
-	_movement_system.travado.connect(_on_travado)
+	add_to_group("workers")
+	_movement_system = get_node_or_null("/root/Main/MovementSystem")
+	_inventario = get_node_or_null("/root/Main/InventarioSystem")
 
-	_inventario = get_node("/root/Main/InventarioSystem")
+	if _movement_system:
+		if not _movement_system.is_connected("chegou", _on_chegou):
+			_movement_system.chegou.connect(_on_chegou)
+		if not _movement_system.is_connected("travado", _on_travado):
+			_movement_system.travado.connect(_on_travado)
+
+	var visual = get_node_or_null("CharacterVisual")
+	if visual:
+		visual.body_color = worker_color
 
 func get_speed() -> float:
 	return speed
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var mouse_pos = get_viewport().get_mouse_position()
-		var camera = get_tree().get_root().find_child("Camera", true, false)
-		if camera:
-			# Convert screen position to world position taking camera into account
-			mouse_pos = camera.get_screen_center_position() + (mouse_pos - get_viewport().get_visible_rect().size / 2.0) / camera.zoom
+func _physics_process(delta: float) -> void:
+	if not _movement_system or not _inventario:
+		_movement_system = get_node_or_null("/root/Main/MovementSystem")
+		_inventario = get_node_or_null("/root/Main/InventarioSystem")
+		return
 
-		var click_marker = get_tree().get_root().find_child("ClickMarker", true, false)
-		if click_marker and click_marker.has_method("add_marker"):
-			click_marker.add_marker(mouse_pos)
+	match _state:
+		State.IDLE:
+			_idle_timer += delta
+			if _idle_timer >= 1.0: # Procurar recurso a cada 1s se ocioso
+				_idle_timer = 0.0
+				_procurar_recurso()
 
-		var space_state = get_world_2d().direct_space_state
-		var query = PhysicsPointQueryParameters2D.new()
-		query.position = mouse_pos
-		var results = space_state.intersect_point(query)
+		State.GOING_TO_RESOURCE:
+			if not is_instance_valid(_alvo_recurso):
+				_state = State.IDLE
 
-		for result in results:
-			var collider = result.collider
-			if collider is ResourceNode:
-				ir_para_recurso(collider)
+		State.COLLECTING:
+			if not is_instance_valid(_alvo_recurso):
+				_state = State.IDLE
 				return
 
-		_cancelar_coleta_atual()
-		_movement_system.ir_para(self, mouse_pos)
+			_tempo_coleta += delta
+			if _tempo_coleta >= _tempo_coleta_total:
+				_finalizar_coleta()
+
+		State.GOING_TO_BASE:
+			pass
+
+		State.DELIVERING:
+			# Entregar ao inventario geral/deposito
+			_inventario.adicionar(_alvo_recurso.resource_id if is_instance_valid(_alvo_recurso) else "wood", 1)
+			_alvo_recurso = null
+			_state = State.IDLE
+
+func _procurar_recurso() -> void:
+	var main = get_tree().get_root().find_child("Main", true, false)
+	if not main:
+		return
+
+	var recursos = main.get_children().filter(func(c): return c is ResourceNode and is_instance_valid(c))
+	if recursos.is_empty():
+		return
+
+	# Escolher o mais próximo que não esteja sendo visado por outro trabalhador (ou apenas o mais próximo)
+	var mais_proximo = null
+	var menor_dist = INF
+
+	for r in recursos:
+		var d = global_position.distance_to(r.global_position)
+		if d < menor_dist:
+			menor_dist = d
+			mais_proximo = r
+
+	if mais_proximo:
+		_alvo_recurso = mais_proximo
+		_state = State.GOING_TO_RESOURCE
+		# Ir para um ponto ao lado do recurso (offset de 35px para nao ficar em cima)
+		var dir = (global_position - mais_proximo.global_position).normalized()
+		if dir == Vector2.ZERO:
+			dir = Vector2.RIGHT
+		var dest = mais_proximo.global_position + dir * 35.0
+		_movement_system.ir_para(self, dest)
 
 func _on_chegou(alvo: Node2D) -> void:
 	if alvo != self:
 		return
 
-	if _alvo_coleta != null and is_instance_valid(_alvo_coleta):
-		# Stop movement tracking while collecting
-		_movement_system.parar(self)
-		_iniciar_coleta(_alvo_coleta)
+	if _state == State.GOING_TO_RESOURCE:
+		if is_instance_valid(_alvo_recurso):
+			_state = State.COLLECTING
+			_tempo_coleta = 0.0
+			if _alvo_recurso.definition != null:
+				_tempo_coleta_total = _alvo_recurso.definition.tempo_coleta
+			else:
+				_tempo_coleta_total = 1.0
+		else:
+			_state = State.IDLE
+
+	elif _state == State.GOING_TO_BASE:
+		_state = State.DELIVERING
 
 func _on_travado(alvo: Node2D) -> void:
 	if alvo == self:
-		print("Worker travado")
-		_cancelar_coleta_atual()
-
-func ir_para_recurso(recurso: ResourceNode) -> void:
-	if not is_instance_valid(recurso):
-		return
-
-	_cancelar_coleta_atual()
-	_alvo_coleta = recurso
-	_movement_system.ir_para(self, recurso.global_position)
-
-func _iniciar_coleta(recurso: ResourceNode) -> void:
-	if _esta_coletando:
-		return
-
-	if not is_instance_valid(recurso):
-		_alvo_coleta = null
-		return
-
-	_esta_coletando = true
-	_tempo_coleta = 0.0
-
-	if recurso.definition != null:
-		_tempo_coleta_total = recurso.definition.tempo_coleta
-	else:
-		_tempo_coleta_total = 1.0
-
-func _cancelar_coleta_atual() -> void:
-	if _esta_coletando or _alvo_coleta != null:
-		_esta_coletando = false
-		_tempo_coleta = 0.0
-		_alvo_coleta = null
-		print("Coleta cancelada")
-
-func _physics_process(delta: float) -> void:
-	if _esta_coletando and is_instance_valid(_alvo_coleta):
-		_tempo_coleta += delta
-		if _tempo_coleta >= _tempo_coleta_total:
-			_finalizar_coleta()
-	elif _esta_coletando and not is_instance_valid(_alvo_coleta):
-		_cancelar_coleta_atual()
+		_movement_system.parar(self)
+		_alvo_recurso = null
+		_state = State.IDLE
 
 func _finalizar_coleta() -> void:
-	if not is_instance_valid(_alvo_coleta):
-		_cancelar_coleta_atual()
+	if not is_instance_valid(_alvo_recurso):
+		_state = State.IDLE
 		return
 
-	var colhido = _alvo_coleta.coletar(1)
+	var colhido = _alvo_recurso.coletar(1)
 	if colhido > 0:
-		_inventario.adicionar(_alvo_coleta.resource_id, colhido)
+		# Coletou 1 unidade, agora vai levar para a Casa, Depósito ou Ponto de Partida (Base)
+		_state = State.GOING_TO_BASE
 
-	if _alvo_coleta.quantidade_restante <= 0 or not is_instance_valid(_alvo_coleta):
-		_alvo_coleta = null
-		_esta_coletando = false
-		_tempo_coleta = 0.0
+		# Procurar Casa ou Depósito mais próximo
+		var main = get_tree().get_root().find_child("Main", true, false)
+		var base_pos = Vector2(640, 360) # Ponto padrão / Player start
+		if main:
+			var edificios = main.get_children().filter(func(c): return c.has_method("get_building_id") or c.name.begins_with("Casa") or c.name.begins_with("Deposito"))
+			if not edificios.is_empty():
+				var min_d = INF
+				for e in edificios:
+					var d = global_position.distance_to(e.global_position)
+					if d < min_d:
+						min_d = d
+						base_pos = e.global_position
+
+		_movement_system.ir_para(self, base_pos)
 	else:
-		_tempo_coleta = 0.0
-		_iniciar_coleta(_alvo_coleta)
+		_alvo_recurso = null
+		_state = State.IDLE
