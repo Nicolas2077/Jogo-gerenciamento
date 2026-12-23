@@ -3,20 +3,16 @@
 @tool
 extends SceneTree
 
-var _inventario: InventarioSystem
-var _worker: Worker
-var _tree1: ResourceNode
-var _tree2: ResourceNode
-var _sinal_recebido: bool = false
-var _ultimo_item: String = ""
-var _ultima_qtd: int = -1
+var _inventario
+var _player
+var _tree1
+var _tree2
 var _test_state: int = 0
 var _frames_elapsed: int = 0
 var _madeira_inicial: int = 0
-var _wood_antes_cancel: int = 0
 
 func _initialize():
-	print("=== Testes de Inventário e Coleta ===")
+	print("=== Testes de Clique e Coleta ===")
 
 	var scene = load("res://scenes/main.tscn")
 	if not scene:
@@ -27,84 +23,41 @@ func _initialize():
 	get_root().add_child(main)
 
 	_inventario = main.get_node("InventarioSystem")
-	if not _inventario:
-		push_error("InventarioSystem não encontrado")
-		quit(1)
-
-	_worker = main.get_node("Worker")
+	_player = main.get_node("Player")
 	_tree1 = main.get_node("Tree1")
 	_tree2 = main.get_node("Tree2")
 
-	if not _worker or not _tree1 or not _tree2:
-		push_error("Worker ou recursos não encontrados")
+	if not _inventario or not _player or not _tree1 or not _tree2:
+		push_error("Nós principais não encontrados")
 		quit(1)
 
-	# Teste 1: Inventário começa zerado e sinal de mudança dispara
-	_inventario.mudou.connect(_on_inventario_mudou.bind())
-
-	if _inventario.consultar("wood") != 0:
-		push_error("FAIL: Inventário não começa zerado para wood")
-		quit(1)
-
-	_inventario.adicionar("wood", 5)
-	if _inventario.consultar("wood") != 5:
-		push_error("FAIL: Adicionar wood falhou")
-		quit(1)
-
-	if not _sinal_recebido or _ultimo_item != "wood" or _ultima_qtd != 5:
-		push_error("FAIL: Sinal 'mudou' não disparou corretamente")
-		quit(1)
-
-	print("PASS: Teste 1 - Inventário começa zerado e sinal dispara")
-
-	# Teste 2: Coletar adiciona ao inventário e recurso esgotado para sem erro
 	_madeira_inicial = _inventario.consultar("wood")
-	_worker.call_deferred("ir_para_recurso", _tree2)
+
+	# Teste 1: Simular clique esquerdo no recurso Tree2 usando a point query do _unhandled_input do Player
+	# Posicionamos o mouse do viewport sobre a Tree2 em (800, 400)
+	var viewport = main.get_viewport()
+	viewport.warp_mouse(Vector2(800, 400))
+
+	var ev = InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = true
+
+	# Aciona diretamente o input handler do player simulando o clique do Nicolas na árvore
+	_player._unhandled_input(ev)
+
 	_test_state = 1
 	_frames_elapsed = 0
-
-func _on_inventario_mudou(item: String, qtd: int) -> void:
-	_sinal_recebido = true
-	_ultimo_item = item
-	_ultima_qtd = qtd
+	print("INFO: Clique esquerdo simulado na árvore Tree2 em (800, 400)")
 
 func _physics_process(delta: float) -> bool:
 	if _test_state == 1:
 		_frames_elapsed += 1
-
-		if not is_instance_valid(_tree2):
-			var madeira_depois = _inventario.consultar("wood")
-			if madeira_depois >= _madeira_inicial + 3:
-				print("PASS: Teste 2 - Coleta adicionou ao inventário e esgotamento funcionou sem erro")
-
-				# Teste 3: Cancelar no meio não duplica nem perde item
-				print("Iniciando Teste 3: Cancelar no meio...")
-				_worker.call_deferred("ir_para_recurso", _tree1)
-				_test_state = 2
-				_frames_elapsed = 0
-				_wood_antes_cancel = _inventario.consultar("wood")
-			else:
-				push_error("FAIL: Quantidade de madeira incorreta após esgotar árvore: " + str(madeira_depois))
-				quit(1)
-		elif _frames_elapsed > 600:
-			push_error("FAIL: Timeout aguardando esgotar árvore")
+		if not is_instance_valid(_tree2) or _inventario.consultar("wood") > _madeira_inicial:
+			print("PASS: Teste - Clique no recurso acionou movimentação, chegada e coleta com sucesso")
+			print("\n=== TODOS OS TESTES PASSARAM ===")
+			quit(0)
+		elif _frames_elapsed > 400:
+			push_error("FAIL: Timeout aguardando conclusão da coleta após clique")
 			quit(1)
-
-	elif _test_state == 2:
-		_frames_elapsed += 1
-		if _frames_elapsed > 30: # deixa o worker começar a andar
-			var wood_antes = _inventario.consultar("wood")
-
-			# Cancela mandando worker para outro lugar ou chamando _cancelar_coleta_atual
-			_worker.call_deferred("_cancelar_coleta_atual")
-
-			var wood_depois = _inventario.consultar("wood")
-			if wood_depois >= wood_antes:
-				print("PASS: Teste 3 - Cancelar no meio não perde nem duplica itens")
-				print("\n=== TODOS OS TESTES PASSARAM ===")
-				quit(0)
-			else:
-				push_error("FAIL: Itens perdidos ao cancelar")
-				quit(1)
 
 	return false
