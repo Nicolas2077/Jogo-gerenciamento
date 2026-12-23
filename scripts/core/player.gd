@@ -25,10 +25,13 @@ func get_speed() -> float:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var mouse_pos = get_viewport().get_mouse_position()
+		var viewport = get_viewport()
+		if not viewport:
+			return
+		var mouse_pos = viewport.get_mouse_position()
 		var camera = get_tree().get_root().find_child("Camera", true, false)
 		if camera:
-			mouse_pos = camera.get_screen_center_position() + (mouse_pos - get_viewport().get_visible_rect().size / 2.0) / camera.zoom
+			mouse_pos = camera.get_screen_center_position() + (mouse_pos - viewport.get_visible_rect().size / 2.0) / camera.zoom
 
 		var click_marker = get_tree().get_root().find_child("ClickMarker", true, false)
 		if click_marker and click_marker.has_method("add_marker"):
@@ -72,13 +75,12 @@ func ir_para_recurso(recurso: ResourceNode) -> void:
 		_movement_system.ir_para(self, recurso.global_position)
 
 func _iniciar_coleta(recurso: ResourceNode) -> void:
-	if _esta_coletando:
-		return
-
 	if not is_instance_valid(recurso):
 		_alvo_coleta = null
+		_esta_coletando = false
 		return
 
+	_alvo_coleta = recurso
 	_esta_coletando = true
 	_tempo_coleta = 0.0
 
@@ -101,13 +103,13 @@ func _physics_process(delta: float) -> void:
 			_movement_system.parar(self)
 		velocity = input_dir * speed
 		move_and_slide()
-	elif not (_movement_system and self in _movement_system._moving_nodes):
-		if _esta_coletando and is_instance_valid(_alvo_coleta):
-			_tempo_coleta += delta
-			if _tempo_coleta >= _tempo_coleta_total:
-				_finalizar_coleta()
-		elif _esta_coletando and not is_instance_valid(_alvo_coleta):
-			_cancelar_coleta_atual()
+
+	if _esta_coletando and is_instance_valid(_alvo_coleta):
+		_tempo_coleta += delta
+		if _tempo_coleta >= _tempo_coleta_total:
+			_finalizar_coleta()
+	elif _esta_coletando and not is_instance_valid(_alvo_coleta):
+		_cancelar_coleta_atual()
 
 func _finalizar_coleta() -> void:
 	if not is_instance_valid(_alvo_coleta):

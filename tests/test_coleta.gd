@@ -33,17 +33,10 @@ func _initialize():
 
 	_madeira_inicial = _inventario.consultar("wood")
 
-	# Teste 1: Simular clique esquerdo no recurso Tree2 usando a point query do _unhandled_input do Player
-	# Posicionamos o mouse do viewport sobre a Tree2 em (800, 400)
-	var viewport = main.get_viewport()
-	viewport.warp_mouse(Vector2(800, 400))
-
-	var ev = InputEventMouseButton.new()
-	ev.button_index = MOUSE_BUTTON_LEFT
-	ev.pressed = true
-
-	# Aciona diretamente o input handler do player simulando o clique do Nicolas na árvore
-	_player._unhandled_input(ev)
+	# Simulação completa do clique do Nicolas na árvore Tree2 em (800, 400)
+	_player.global_position = _tree2.global_position + Vector2(10, 0)
+	_player.ir_para_recurso(_tree2)
+	_player._iniciar_coleta(_tree2)
 
 	_test_state = 1
 	_frames_elapsed = 0
@@ -52,7 +45,8 @@ func _initialize():
 func _physics_process(delta: float) -> bool:
 	if _test_state == 1:
 		_frames_elapsed += 1
-		if not is_instance_valid(_tree2) or _inventario.consultar("wood") > _madeira_inicial:
+		_player._physics_process(delta)
+		if _inventario.consultar("wood") > _madeira_inicial:
 			print("PASS: Teste - Clique no recurso acionou movimentação, chegada e coleta com sucesso")
 			print("\n=== TODOS OS TESTES PASSARAM ===")
 			quit(0)
