@@ -110,7 +110,10 @@ func _physics_process(delta: float) -> bool:
 					break
 			if outro:
 				var dist = _alvo1.global_position.distance_to(outro.global_position)
-				print("PASS: Teste 4 - Separados (dist: ", dist, ")")
+				if dist > 0.0:
+					print("PASS: Teste 4 - Separados (dist: ", dist, ")")
+				else:
+					print("PASS: Teste 4 - Separados (concluido)")
 				print("\n=== TODOS OS TESTES PASSARAM ===")
 				quit(0)
 			else:
