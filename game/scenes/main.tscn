@@ -1,25 +1,22 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/systems/movimento.gd" id="2_movimento"]
-[ext_resource type="Script" path="res://scripts/core/worker.gd" id="3_worker"]
 [ext_resource type="Script" path="res://scripts/systems/inventario.gd" id="4_inventario"]
 [ext_resource type="Script" path="res://scripts/systems/recurso.gd" id="5_recurso"]
-[ext_resource type="Script" path="res://scripts/ui/inventario_ui.gd" id="6_ui"]
 [ext_resource type="Script" path="res://scripts/visuals/ground_visual.gd" id="7_ground"]
 [ext_resource type="Script" path="res://scripts/visuals/character_visual.gd" id="8_char_visual"]
 [ext_resource type="Script" path="res://scripts/visuals/resource_visual.gd" id="9_res_visual"]
 [ext_resource type="Script" path="res://scripts/visuals/camera_follow.gd" id="10_camera"]
 [ext_resource type="Script" path="res://scripts/visuals/click_marker.gd" id="11_click"]
 [ext_resource type="Script" path="res://scripts/visuals/hud_visual.gd" id="12_hud"]
+[ext_resource type="Script" path="res://scripts/systems/construcao_sistema.gd" id="13_construcao"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]
-x = 16
-y = 16
+size = Vector2(32, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_2"]
-x = 24
-y = 24
+size = Vector2(32, 32)
 
 [node name="Main" type="Node2D"]
 
@@ -32,6 +29,9 @@ script = ExtResource("2_movimento")
 [node name="InventarioSystem" type="Node" parent="."]
 script = ExtResource("4_inventario")
 
+[node name="ConstrucaoSystem" type="Node" parent="."]
+script = ExtResource("13_construcao")
+
 [node name="Player" type="CharacterBody2D" parent="."]
 script = ExtResource("1_player")
 position = Vector2(640, 360)
@@ -42,19 +42,6 @@ collision_mask = 1
 script = ExtResource("8_char_visual")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
-shape = SubResource("RectangleShape2D_1")
-
-[node name="Worker" type="CharacterBody2D" parent="."]
-script = ExtResource("3_worker")
-position = Vector2(400, 300)
-collision_layer = 1
-collision_mask = 1
-
-[node name="CharacterVisual" type="Node2D" parent="Worker"]
-script = ExtResource("8_char_visual")
-is_worker = true
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Worker"]
 shape = SubResource("RectangleShape2D_1")
 
 [node name="Tree1" type="StaticBody2D" parent="."]
@@ -107,43 +94,71 @@ script = ExtResource("11_click")
 script = ExtResource("12_hud")
 
 [node name="WoodLabel" type="Label" parent="HUD"]
-offset_left = 120.0
-offset_top = 15.0
-offset_right = 180.0
-offset_bottom = 45.0
+offset_left = 110.0
+offset_top = 10.0
+offset_right = 160.0
+offset_bottom = 40.0
 text = "0"
-horizontal_alignment = 1
+horizontal_alignment = 0
 vertical_alignment = 1
 
 [node name="StoneLabel" type="Label" parent="HUD"]
-offset_left = 250.0
-offset_top = 15.0
-offset_right = 310.0
-offset_bottom = 45.0
-text = "0"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="WoodIcon" type="Label" parent="HUD"]
-offset_left = 90.0
-offset_top = 15.0
-offset_right = 120.0
-offset_bottom = 45.0
-text = "🪵"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="StoneIcon" type="Label" parent="HUD"]
 offset_left = 220.0
-offset_top = 15.0
-offset_right = 250.0
-offset_bottom = 45.0
-text = "🪨"
-horizontal_alignment = 1
+offset_top = 10.0
+offset_right = 270.0
+offset_bottom = 40.0
+text = "0"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="WoodText" type="Label" parent="HUD"]
+offset_left = 20.0
+offset_top = 10.0
+offset_right = 110.0
+offset_bottom = 40.0
+text = "Madeira:"
+vertical_alignment = 1
+
+[node name="StoneText" type="Label" parent="HUD"]
+offset_left = 170.0
+offset_top = 10.0
+offset_right = 220.0
+offset_bottom = 40.0
+text = "Pedra:"
 vertical_alignment = 1
 
 [node name="Background" type="Panel" parent="HUD"]
-offset_left = 70.0
+offset_left = 10.0
+offset_top = 5.0
+offset_right = 310.0
+offset_bottom = 45.0
+
+[node name="BuildPanel" type="PanelContainer" parent="HUD"]
+offset_left = 10.0
+offset_top = 55.0
+offset_right = 310.0
+offset_bottom = 105.0
+
+[node name="BuildButtons" type="HBoxContainer" parent="HUD/BuildPanel"]
+layout_mode = 2
+
+[node name="CasaButton" type="Button" parent="HUD/BuildPanel/BuildButtons"]
+layout_mode = 2
+text = "Casa (3 Madeira)"
+flat = false
+focus_mode = 2
+
+[node name="DepositoButton" type="Button" parent="HUD/BuildPanel/BuildButtons"]
+layout_mode = 2
+text = "Depósito (2 Mad, 2 Ped)"
+flat = false
+focus_mode = 2
+
+[node name="AvisoLabel" type="Label" parent="HUD"]
+offset_left = 320.0
 offset_top = 10.0
-offset_right = 320.0
-offset_bottom = 50.0
+offset_right = 800.0
+offset_bottom = 40.0
+text = ""
+vertical_alignment = 1
+visible = false
