@@ -9,6 +9,7 @@ signal esgotado(node: ResourceNode)
 signal coletado(qtd: int, resource_name: String)
 
 func _ready() -> void:
+	add_to_group("recursos")
 	if definition == null:
 		if resource_id == "wood":
 			definition = load("res://scripts/data/wood.tres")

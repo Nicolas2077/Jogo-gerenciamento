@@ -92,14 +92,12 @@ func _calcular_separacao(alvo: Node2D) -> Vector2:
 	return Vector2.ZERO
 
 func _virar_suave(alvo: Node2D, direcao: Vector2, delta: float) -> void:
-	if direcao.length() < 0.1:
-		return
-	
-	var target_angle = direcao.angle()
-	var current_angle = alvo.rotation
-	var diff = wrapf(target_angle - current_angle, -PI, PI)
-	
-	alvo.rotation = current_angle + diff * TURN_SPEED * delta
+	# Personagem sempre em pe: nunca girar o corpo, so espelhar o visual
+	alvo.rotation = 0.0
+	if absf(direcao.x) > 0.1:
+		var visual = alvo.get_node_or_null("CharacterVisual")
+		if visual:
+			visual.scale.x = -1.0 if direcao.x < 0.0 else 1.0
 
 func _verificar_travado(alvo: Node2D, data: Dictionary, delta: float) -> void:
 	var dist_moved = alvo.global_position.distance_to(data["last_pos"])

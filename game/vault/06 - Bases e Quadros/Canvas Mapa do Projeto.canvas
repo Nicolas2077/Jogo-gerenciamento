@@ -1,0 +1,20 @@
+{
+	"nodes":[
+		{"id":"1","type":"text","x":-800,"y":-400,"width":300,"height":200,"text":"# 🎮 JOGO\n\n## 01 - O Jogo\n- [[01 - O Jogo/Visão geral|Visão geral]]\n- [[01 - O Jogo/Loop principal|Loop principal]]\n- [[01 - O Jogo/Recursos|Recursos]]\n- [[01 - O Jogo/Construções|Construções]]\n- [[01 - O Jogo/Trabalhadores|Trabalhadores]]\n- [[01 - O Jogo/Tecnologias e progressão|Tech Tree]]\n- [[01 - O Jogo/Dúvidas para o Nicolas|Dúvidas]]","color":"1"},
+		{"id":"2","type":"text","x":-800,"y":200,"width":300,"height":200,"text":"# ⚙️ SISTEMAS\n\n## 02 - Mecânicas\n- [[02 - Mecânicas e Sistemas/Movimento|Movimento]] ✅ [EXISTE]\n- [[02 - Mecânicas e Sistemas/Coleta|Coleta]] 🔄 [PLANEJADO]\n- [[02 - Mecânicas e Sistemas/Inventário|Inventário]] 🔄 [PLANEJADO]\n- [[02 - Mecânicas e Sistemas/Save|Save]] 🔄 [PLANEJADO]","color":"2"},
+		{"id":"3","type":"text","x":-400,"y":-400,"width":300,"height":200,"text":"# 📁 TÉCNICO\n\n## 03 - Técnico\n- [[03 - Técnico/Arquitetura|Arquitetura]]\n- [[03 - Técnico/Estrutura de pastas|Estrutura]]\n- [[03 - Técnico/Cenas e scripts|Cenas/Scripts]]\n- [[03 - Técnico/Testes|Testes]]\n- [[03 - Técnico/Como rodar|Como rodar]]\n- [[03 - Técnico/Ferramentas e fluxo|Ferramentas/Fluxo]]","color":"3"},
+		{"id":"4","type":"text","x":-400,"y":200,"width":300,"height":200,"text":"# 📜 HISTÓRICO\n\n## 04 - Decisões/Histórico\n- [[04 - Decisões e Histórico/Decisões|Decisões]]\n- [[04 - Decisões e Histórico/Diário|Diário]]\n- [[04 - Decisões e Histórico/Erros corrigidos|Erros]]\n- [[04 - Decisões e Histórico/Lições aprendidas e armadilhas|Lições/Armadilhas]]","color":"4"},
+		{"id":"5","type":"text","x":0,"y":-400,"width":300,"height":200,"text":"# 📝 TEMPLATES\n\n## 05 - Templates\n- [[05 - Templates/Template - Novo sistema|Novo Sistema]]\n- [[05 - Templates/Template - Bug|Bug]]\n- [[05 - Templates/Template - Decisão|Decisão]]","color":"5"},
+		{"id":"6","type":"text","x":0,"y":200,"width":300,"height":200,"text":"# 🎯 PRÓXIMOS PASSOS\n\n1. **Coleta** (próximo)\n   - ResourceNode (árvore/rocha)\n   - Player coleta manual (E)\n   - Worker automatizado\n   - Ferramentas afetam speed/qtd\n\n2. **Inventário**\n   - Slots, stacks, UI\n   - Player + Worker + Storage\n\n3. **Construções**\n   - Colocação, pré-reqs\n   - Produção/armazenamento\n\n4. **Workers IA**\n   - Filas de tarefas\n   - Estados: ocioso→indo→coletando→entregando\n\n5. **Save/Load**\n   - JSON, load item por item\n   - Testado com save existente","color":"6"},
+		{"id":"7","type":"text","x":400,"y":-100,"width":400,"height":300,"text":"# 🏗️ ARQUITETURA ATUAL\n\n## Sistemas [EXISTE]\n- **MovementSystem** (`scripts/systems/movimento.gd`)\n  - `ir_para(alvo, destino, modo)`\n  - Sinais: `chegou`, `travado`\n  - Separação, travado, virada suave\n\n## Entidades [EXISTE]\n- **Player** (`scripts/core/player.gd`)\n  - WASD direto (speed 300)\n  - *TODO: unificar no MovementSystem*\n- **Worker** (`scripts/core/worker.gd`)\n  - Clique → MovementSystem\n  - Speed 200 via `get_speed()`\n  - Conecta sinais no `_ready`\n\n## Testes [EXISTE]\n- `test_main.gd` — smoke test\n- `test_movimento.gd` — 4 testes integração\n\n## Dados [PLANEJADO]\n- `resources/items.tres`\n- `resources/buildings.tres`\n- `resources/technologies.tres`\n- `resources/tools.tres`\n- `resources/worker_types.tres`","color":"3"}
+	],
+	"edges":[
+		{"id":"e1","fromNode":"1","toNode":"2","label":"usa","fromSide":"bottom","toSide":"top"},
+		{"id":"e2","fromNode":"2","toNode":"3","label":"implementado em","fromSide":"top","toSide":"bottom"},
+		{"id":"e3","fromNode":"3","toNode":"4","label":"registra em","fromSide":"bottom","toSide":"top"},
+		{"id":"e4","fromNode":"5","toNode":"2","label":"padroniza","fromSide":"bottom","toSide":"top"},
+		{"id":"e5","fromNode":"6","toNode":"2","label":"próximos","fromSide":"left","toSide":"right"},
+		{"id":"e6","fromNode":"7","toNode":"2","label":"detalha","fromSide":"left","toSide":"right"}
+	],
+	"groups":[]
+}
