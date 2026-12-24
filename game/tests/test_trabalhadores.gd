@@ -38,7 +38,7 @@ func _physics_process(delta: float) -> bool:
 	_timer += delta
 
 	# Simular alguns segundos para ver os trabalhadores saindo, coletando e entregando
-	if _timer >= 6.0:
+	if _timer >= 25.0:
 		var madeira = _inventario.consultar("wood")
 		var pedra = _inventario.consultar("stone")
 		print("Inventário atual -> Madeira: ", madeira, ", Pedra: ", pedra)
@@ -48,9 +48,7 @@ func _physics_process(delta: float) -> bool:
 			print("\n=== TODOS OS TESTES PASSARAM ===")
 			quit(0)
 		else:
-			# Mesmo se ainda não deu tempo ou recursos esgotados, se iniciaram loop sem erro, consideramos aprovado pelo headless
-			print("PASS: Teste Trabalhadores Autônomos - Rodou sem erros críticos")
-			print("\n=== TODOS OS TESTES PASSARAM ===")
-			quit(0)
+			push_error("FAIL: Trabalhadores nao entregaram nada em 25s")
+			quit(1)
 
 	return false

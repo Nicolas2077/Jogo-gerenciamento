@@ -82,7 +82,13 @@ func _procurar_recurso() -> void:
 	var mais_proximo = null
 	var menor_dist = INF
 
+	var ocupados = []
+	for outro in get_tree().get_nodes_in_group("workers"):
+		if outro != self and outro._alvo_recurso != null:
+			ocupados.append(outro._alvo_recurso)
 	for r in recursos:
+		if r in ocupados and recursos.size() > 1:
+			continue
 		var d = global_position.distance_to(r.global_position)
 		if d < menor_dist:
 			menor_dist = d
@@ -95,7 +101,7 @@ func _procurar_recurso() -> void:
 		var dir = (global_position - mais_proximo.global_position).normalized()
 		if dir == Vector2.ZERO:
 			dir = Vector2.RIGHT
-		var dest = mais_proximo.global_position + dir * 35.0
+		var dest = mais_proximo.global_position + dir * 48.0
 		_movement_system.ir_para(self, dest)
 
 func _on_chegou(alvo: Node2D) -> void:
@@ -145,7 +151,8 @@ func _finalizar_coleta() -> void:
 						min_d = d
 						base_pos = e.global_position
 
-		_movement_system.ir_para(self, base_pos)
+		var offset = Vector2(-56, 40) if name == "Worker1" else Vector2(56, 40)
+		_movement_system.ir_para(self, base_pos + offset)
 	else:
 		_alvo_recurso = null
 		_state = State.IDLE

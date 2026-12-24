@@ -6,7 +6,7 @@ signal travado(alvo: Node2D)
 const STUCK_TIME: float = 2.0
 const STUCK_THRESHOLD: float = 5.0
 const SEPARATION_RADIUS: float = 40.0
-const SEPARATION_STRENGTH: float = 100.0
+const SEPARATION_STRENGTH: float = 0.6
 const TURN_SPEED: float = 8.0
 
 var _targets: Dictionary = {}
@@ -88,7 +88,7 @@ func _calcular_separacao(alvo: Node2D) -> Vector2:
 			count += 1
 	
 	if count > 0:
-		return (sep / count) * SEPARATION_STRENGTH
+		return ((sep / count) / SEPARATION_RADIUS) * SEPARATION_STRENGTH
 	return Vector2.ZERO
 
 func _virar_suave(alvo: Node2D, direcao: Vector2, delta: float) -> void:
