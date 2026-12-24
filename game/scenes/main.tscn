@@ -1,6 +1,7 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/player.gd" id="1_player"]
+[ext_resource type="Script" path="res://scripts/systems/geracao_recursos.gd" id="14_geracao"]
 [ext_resource type="Script" path="res://scripts/core/worker.gd" id="1_worker"]
 [ext_resource type="Script" path="res://scripts/systems/movimento.gd" id="2_movimento"]
 [ext_resource type="Script" path="res://scripts/systems/inventario.gd" id="4_inventario"]
@@ -191,3 +192,6 @@ offset_bottom = 40.0
 text = ""
 vertical_alignment = 1
 visible = false
+
+[node name="GeracaoRecursos" type="Node" parent="."]
+script = ExtResource("14_geracao")

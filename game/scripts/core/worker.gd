@@ -74,11 +74,11 @@ func _procurar_recurso() -> void:
 	if not main:
 		return
 
-	var recursos = main.get_children().filter(func(c): return c is ResourceNode and is_instance_valid(c))
+	var recursos = main.get_children().filter(func(c): return c is ResourceNode and is_instance_valid(c) and c.quantidade_restante > 0)
 	if recursos.is_empty():
 		return
 
-	# Escolher o mais próximo que não esteja sendo visado por outro trabalhador (ou apenas o mais próximo)
+	# Escolher o mais próximo disponível que não esteja sendo visado por outro trabalhador
 	var mais_proximo = null
 	var menor_dist = INF
 

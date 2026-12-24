@@ -21,6 +21,7 @@ func connect_signals() -> void:
 	if _parent_resource:
 		_parent_resource.connect("esgotado", Callable(self, "_on_esgotado"))
 		_parent_resource.connect("coletado", Callable(self, "_on_coletado"))
+		_parent_resource.connect("renasceu", Callable(self, "_on_renasceu"))
 
 func _on_coletado(qtd: int, res_name: String) -> void:
 	trigger_collect_effect(res_name)
@@ -46,7 +47,8 @@ func _process(delta: float) -> void:
 	if _depleting:
 		_deplete_timer += delta
 		if _deplete_timer >= 0.5:
-			queue_free()
+			_depleting = false
+			visible = false
 
 	queue_redraw()
 
@@ -117,6 +119,12 @@ func _draw_rock() -> void:
 func _on_esgotado(node: ResourceNode) -> void:
 	_depleting = true
 	_deplete_timer = 0.0
+
+func _on_renasceu(node: ResourceNode) -> void:
+	_depleting = false
+	_deplete_timer = 0.0
+	visible = true
+	queue_redraw()
 
 func trigger_collect_effect(resource_name: String) -> void:
 	# Called from ResourceNode when collected

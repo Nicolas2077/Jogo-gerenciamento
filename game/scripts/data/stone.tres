@@ -8,4 +8,6 @@ id = "stone"
 nome = "Pedra"
 tempo_coleta = 1.5
 quantidade_padrao = 3
+quantidade_maxima = 3
+tempo_regen = 15.0
 cor = Color(0.5, 0.5, 0.5, 1)

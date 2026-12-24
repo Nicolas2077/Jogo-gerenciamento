@@ -7,6 +7,10 @@ class_name ResourceNode
 
 signal esgotado(node: ResourceNode)
 signal coletado(qtd: int, resource_name: String)
+signal renasceu(node: ResourceNode)
+
+var _timer_regen: float = 0.0
+var _esta_esgotado: bool = false
 
 func _ready() -> void:
 	add_to_group("recursos")
@@ -18,11 +22,19 @@ func _ready() -> void:
 
 	if definition != null:
 		if quantidade_restante <= 0:
-			quantidade_restante = definition.quantidade_padrao
+			quantidade_restante = definition.quantidade_maxima
+
+func _process(delta: float) -> void:
+	if _esta_esgotado:
+		_timer_regen += delta
+		var tempo = definition.tempo_regen if definition else 10.0
+		if _timer_regen >= tempo:
+			_renascer()
 
 func coletar(qtd: int = 1) -> int:
-	if quantidade_restante <= 0:
+	if _esta_esgotado or quantidade_restante <= 0:
 		return 0
+
 	var colhido = min(qtd, quantidade_restante)
 	quantidade_restante -= colhido
 
@@ -31,7 +43,34 @@ func coletar(qtd: int = 1) -> int:
 		emit_signal("coletado", colhido, res_name)
 
 	if quantidade_restante <= 0:
+		quantidade_restante = 0
+		_esta_esgotado = true
+		_esconder()
 		emit_signal("esgotado", self)
-		queue_free()
 
 	return colhido
+
+func _renascer() -> void:
+	_esta_esgotado = false
+	_timer_regen = 0.0
+	if definition != null:
+		quantidade_restante = definition.quantidade_maxima
+	else:
+		quantidade_restante = 5
+	_mostrar()
+	emit_signal("renasceu", self)
+
+func _esconder() -> void:
+	var visual = get_node_or_null("ResourceVisual")
+	if visual:
+		visual.visible = false
+	collision_layer = 0
+	collision_mask = 0
+
+func _mostrar() -> void:
+	var visual = get_node_or_null("ResourceVisual")
+	if visual:
+		visual.visible = true
+	collision_layer = 1
+	collision_mask = 1
+	add_to_group("recursos")
