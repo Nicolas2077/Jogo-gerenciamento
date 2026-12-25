@@ -4,10 +4,13 @@ extends CanvasLayer
 @onready var _stone_label: Label = $StoneLabel
 @onready var _casa_btn: Button = $BuildPanel/BuildButtons/CasaButton
 @onready var _deposito_btn: Button = $BuildPanel/BuildButtons/DepositoButton
+@onready var _contratar_btn: Button = $BuildPanel/BuildButtons/ContratarButton
 @onready var _aviso_label: Label = $AvisoLabel
+@onready var _trabalhadores_label: Label = $TrabalhadoresLabel
 
 var _inventario: InventarioSystem
 var _construcao_sys: ConstrucaoSystem
+var _custo_contratacao
 var _timer_aviso: float = 0.0
 
 func _ready() -> void:
@@ -19,7 +22,9 @@ func _ready() -> void:
 	
 	_casa_btn.pressed.connect(_on_casa_pressed)
 	_deposito_btn.pressed.connect(_on_deposito_pressed)
-	
+	_contratar_btn.pressed.connect(_on_contratar_pressed)
+
+	_custo_contratacao = load("res://scripts/data/contratacao.tres")
 	_atualizar_tudo()
 
 func _on_inventario_mudou(_item_id: String, _quantidade: int) -> void:
@@ -52,3 +57,22 @@ func _process(delta: float) -> void:
 		_timer_aviso -= delta
 		if _timer_aviso <= 0:
 			_aviso_label.visible = false
+
+	_atualizar_trabalhadores()
+
+func _atualizar_trabalhadores() -> void:
+	var texto = "Trabalhadores: %d/%d" % [_construcao_sys.trabalhadores_atual, _construcao_sys.limite_trabalhadores]
+	if _trabalhadores_label.text != texto:
+		_trabalhadores_label.text = texto
+
+	var custo = _custo_contratacao.custo
+	var custo_wood = custo["wood"] if custo.has("wood") else 0
+	var custo_stone = custo["stone"] if custo.has("stone") else 0
+	var wood = _inventario.consultar("wood")
+	var stone = _inventario.consultar("stone")
+	var no_limite = _construcao_sys.trabalhadores_atual >= _construcao_sys.limite_trabalhadores
+	var sem_recursos = wood < custo_wood or stone < custo_stone
+	_contratar_btn.disabled = no_limite or sem_recursos
+
+func _on_contratar_pressed() -> void:
+	_construcao_sys.contratar_trabalhador()

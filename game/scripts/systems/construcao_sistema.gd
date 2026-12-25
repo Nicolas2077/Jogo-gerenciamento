@@ -14,9 +14,19 @@ var _fantasma: Node2D = null
 var _inventario: InventarioSystem
 var _hud: CanvasLayer
 
+var limite_trabalhadores: int = 2 # base; cada Casa aumenta 1
+var trabalhadores_atual: int = 0
+
 func _ready() -> void:
 	_inventario = get_node_or_null("/root/Main/InventarioSystem")
 	_hud = get_node_or_null("/root/Main/HUD")
+	# Os workers irmãos podem ainda nao ter entrado no grupo quando este _ready roda
+	# (depende da ordem dos nos na cena); a contagem certa eh feita apos todos os _ready.
+	call_deferred("_definir_contagem_trabalhadores")
+	construcao_criada.connect(_on_construcao_criada)
+
+func _definir_contagem_trabalhadores() -> void:
+	trabalhadores_atual = get_tree().get_nodes_in_group("workers").size()
 
 func iniciar_modo_construcao(building_id: String) -> void:
 	if not building_definitions.has(building_id):
@@ -36,7 +46,7 @@ func cancelar_modo_construcao() -> void:
 		_fantasma.queue_free()
 	_fantasma = null
 
-func _tem_recursos(def: BuildingDefinition) -> bool:
+func _tem_recursos(def) -> bool:
 	if not _inventario:
 		return false
 	for res_id in def.custo.keys():
@@ -163,5 +173,45 @@ func _tentar_construir() -> void:
 	
 	emit_signal("construcao_criada", def.id, pos)
 	emit_signal("aviso_exibido", def.nome + " construída!")
-	
+
 	cancelar_modo_construcao()
+
+func _on_construcao_criada(id: String, _posicao: Vector2) -> void:
+	if id == "casa":
+		limite_trabalhadores += 1
+
+func contratar_trabalhador() -> bool:
+	if trabalhadores_atual >= limite_trabalhadores:
+		emit_signal("aviso_exibido", "Limite de trabalhadores atingido! Construa uma Casa.")
+		return false
+
+	var def = preload("res://scripts/data/contratacao.tres")
+	if not _tem_recursos(def):
+		emit_signal("aviso_exibido", "Recursos insuficientes para contratar trabalhador!")
+		return false
+
+	# Desconta custo uma unica vez
+	for res_id in def.custo.keys():
+		var sucesso = _inventario.remover(res_id, def.custo[res_id])
+		if not sucesso:
+			emit_signal("aviso_exibido", "Erro ao descontar custo de contratacao!")
+			return false
+
+	# Nasce perto da Casa, ou no ponto de partida se nao houver Casa
+	var spawn_pos = _posicao_do_edificio("casa") + Vector2(60, 0)
+	var worker_script = preload("res://scripts/core/worker.gd")
+	var worker = worker_script.new()
+	worker.global_position = spawn_pos
+	get_parent().add_child(worker)
+
+	trabalhadores_atual += 1
+	emit_signal("aviso_exibido", "Trabalhador contratado!")
+	return true
+
+func _posicao_do_edificio(building_id: String) -> Vector2:
+	var main = get_tree().get_root().find_child("Main", true, false)
+	if main:
+		for c in main.get_children():
+			if c is BuildingNode and c.building_id == building_id:
+				return c.global_position
+	return Vector2(640, 360)
