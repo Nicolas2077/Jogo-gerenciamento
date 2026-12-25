@@ -10,6 +10,7 @@ var _save
 var _player
 var _test_stage: int = 0
 var _aguardando_frame: bool = false
+var _frames_espera: int = 0
 
 func _initialize():
 	print("=== Testes de Save/Load JSON ===")
@@ -104,6 +105,78 @@ func _process(delta: float) -> bool:
 			quit(1)
 		print("PASS: Teste 4 - Save nao encontrado nao quebra o jogo")
 
+		# Teste 5: Casa + 3 trabalhadores no save voltam certos
+		# (limite 3, nao 4; trabalhador carregado visivel, com colisao)
+		var f5 = FileAccess.open("user://save.txt", FileAccess.WRITE)
+		f5.store_string("version=1\ninv:wood=10\nbuild:casa=500,500\nworker=580,360\nworker=700,360\nworker=560,500\nplayer=100,200")
+		f5.close()
+		if not _save.carregar():
+			push_error("FAIL: carregar com casa/trabalhadores retornou falso")
+			quit(1)
+		if _construcao.limite_trabalhadores != 3:
+			push_error("FAIL: limite apos carregar 1 casa = " + str(_construcao.limite_trabalhadores) + " (esperado 3)")
+			quit(1)
+		if get_nodes_in_group("workers").size() != 3 or _construcao.trabalhadores_atual != 3:
+			push_error("FAIL: trabalhadores apos carregar = " + str(get_nodes_in_group("workers").size()) + " atual=" + str(_construcao.trabalhadores_atual))
+			quit(1)
+		for w in get_nodes_in_group("workers"):
+			if not w.get_node_or_null("CharacterVisual") or not w.get_node_or_null("CollisionShape2D"):
+				push_error("FAIL: trabalhador carregado invisivel/sem colisao: " + w.name)
+				quit(1)
+		print("PASS: Teste 5 - Casa e trabalhadores carregam (limite 3/3, visiveis)")
+
+		# Teste 6: novo_jogo apaga o save e volta aos 2 trabalhadores iniciais
+		_save.novo_jogo()
+		if FileAccess.file_exists("user://save.txt"):
+			push_error("FAIL: novo_jogo nao apagou o save")
+			quit(1)
+		if _construcao.limite_trabalhadores != 2 or _construcao.trabalhadores_atual != 2:
+			push_error("FAIL: novo_jogo limite/atual = " + str(_construcao.limite_trabalhadores) + "/" + str(_construcao.trabalhadores_atual))
+			quit(1)
+		_test_stage = 2
+		_aguardando_frame = true
+		return false
+
+	elif _test_stage == 2:
+		if get_nodes_in_group("workers").size() != 2:
+			push_error("FAIL: novo_jogo deixou " + str(get_nodes_in_group("workers").size()) + " trabalhadores (esperado 2)")
+			quit(1)
+		print("PASS: Teste 6 - Novo jogo apaga save e volta a 2 trabalhadores")
+
+		# Teste 7: reabrir o jogo (cena principal de verdade) carrega o save sozinho
+		var f7 = FileAccess.open("user://save.txt", FileAccess.WRITE)
+		f7.store_string("version=1\ninv:wood=7\ninv:stone=2\nworker=580,360\nworker=700,360\nplayer=100,200")
+		f7.close()
+		# Remove a cena instanciada à mão: no jogo real só existe uma Main.
+		_main.queue_free()
+		_test_stage = 3
+		_aguardando_frame = true
+		return false
+
+	elif _test_stage == 3:
+		change_scene_to_file("res://scenes/main.tscn")
+		_test_stage = 4
+		_aguardando_frame = true
+		return false
+
+	elif _test_stage == 4:
+		# Espera alguns frames para a cena nova abrir e carregar o save
+		_frames_espera += 1
+		if _frames_espera < 10:
+			return false
+		if not current_scene:
+			push_error("FAIL: cena principal nao reabriu")
+			quit(1)
+			return true
+		var inv_novo = current_scene.get_node("InventarioSystem")
+		if inv_novo.consultar("wood") != 7 or inv_novo.consultar("stone") != 2:
+			push_error("FAIL: reabrir nao carregou o save: wood=" + str(inv_novo.consultar("wood")))
+			quit(1)
+			return true
+		print("PASS: Teste 7 - Reabrir o jogo carrega o save automaticamente")
+		var d7 = DirAccess.open("user://")
+		if d7:
+			d7.remove("save.txt")
 		print("\n=== TODOS OS TESTES DE SAVE/LOAD PASSARAM ===")
 		quit(0)
 

@@ -13,6 +13,7 @@ var _timer_accum = 0.0
 func _initialize():
 	print("=== Testes movimento ===")
 
+
 	var scene = load("res://scenes/main.tscn")
 	if not scene:
 		push_error("Falha ao carregar cena")

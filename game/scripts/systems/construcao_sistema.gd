@@ -201,6 +201,8 @@ func contratar_trabalhador() -> bool:
 	var spawn_pos = _posicao_do_edificio("casa") + Vector2(60, 0)
 	var worker_script = preload("res://scripts/core/worker.gd")
 	var worker = worker_script.new()
+	worker.name = "Worker" + str(trabalhadores_atual + 1)
+	worker.set("worker_color", Color(0.9, 0.6, 0.2, 1.0))
 	worker.global_position = spawn_pos
 	get_parent().add_child(worker)
 

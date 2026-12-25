@@ -11,6 +11,8 @@ var _start_pos = Vector2.ZERO
 
 func _initialize():
 	print("=== Testes de Regressão WASD / Player ===")
+
+
 	var scene = load("res://scenes/main.tscn")
 	if not scene:
 		push_error("Falha ao carregar main.tscn")

@@ -5,6 +5,7 @@ extends CanvasLayer
 @onready var _casa_btn: Button = $BuildPanel/BuildButtons/CasaButton
 @onready var _deposito_btn: Button = $BuildPanel/BuildButtons/DepositoButton
 @onready var _contratar_btn: Button = $BuildPanel/BuildButtons/ContratarButton
+@onready var _novo_jogo_btn: Button = $BuildPanel/BuildButtons/NovoJogoButton
 @onready var _aviso_label: Label = $AvisoLabel
 @onready var _trabalhadores_label: Label = $TrabalhadoresLabel
 
@@ -23,6 +24,7 @@ func _ready() -> void:
 	_casa_btn.pressed.connect(_on_casa_pressed)
 	_deposito_btn.pressed.connect(_on_deposito_pressed)
 	_contratar_btn.pressed.connect(_on_contratar_pressed)
+	_novo_jogo_btn.pressed.connect(_on_novo_jogo_pressed)
 
 	_custo_contratacao = load("res://scripts/data/contratacao.tres")
 	_atualizar_tudo()
@@ -76,3 +78,19 @@ func _atualizar_trabalhadores() -> void:
 
 func _on_contratar_pressed() -> void:
 	_construcao_sys.contratar_trabalhador()
+
+func _on_novo_jogo_pressed() -> void:
+	var dialogo = ConfirmationDialog.new()
+	dialogo.title = "Novo jogo"
+	dialogo.dialog_text = "Apagar o save e recomeçar do zero?"
+	dialogo.ok_button_text = "Recomeçar"
+	dialogo.cancel_button_text = "Cancelar"
+	add_child(dialogo)
+	dialogo.confirmed.connect(func():
+		var save = get_node_or_null("/root/Main/SaveSystem")
+		if save:
+			save.novo_jogo()
+		_on_aviso_exibido("Novo jogo iniciado!")
+		dialogo.queue_free())
+	dialogo.canceled.connect(func(): dialogo.queue_free())
+	dialogo.popup_centered()

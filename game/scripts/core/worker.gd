@@ -18,6 +18,21 @@ var _idle_timer: float = 0.0
 
 func _ready() -> void:
 	add_to_group("workers")
+	# Trabalhador criado em codigo (contratado ou vindo do save) nao tem os
+	# filhos da cena: sem isto ele nasce invisivel e sem colisao.
+	if not get_node_or_null("CharacterVisual"):
+		var visual_novo = Node2D.new()
+		visual_novo.name = "CharacterVisual"
+		visual_novo.set_script(preload("res://scripts/visuals/character_visual.gd"))
+		visual_novo.set("body_color", worker_color)
+		add_child(visual_novo)
+	if not get_node_or_null("CollisionShape2D"):
+		var col = CollisionShape2D.new()
+		col.name = "CollisionShape2D"
+		var rect = RectangleShape2D.new()
+		rect.size = Vector2(32, 32)
+		col.shape = rect
+		add_child(col)
 	_movement_system = get_node_or_null("/root/Main/MovementSystem")
 	_inventario = get_node_or_null("/root/Main/InventarioSystem")
 
@@ -138,18 +153,23 @@ func _finalizar_coleta() -> void:
 		# Coletou 1 unidade, agora vai levar para a Casa, Depósito ou Ponto de Partida (Base)
 		_state = State.GOING_TO_BASE
 
-		# Procurar Casa ou Depósito mais próximo
+		# Depósito é o ponto de entrega oficial; sem Depósito, entrega na
+		# Casa mais próxima; sem nenhuma, no ponto de partida.
 		var main = get_tree().get_root().find_child("Main", true, false)
 		var base_pos = Vector2(640, 360) # Ponto padrão / Player start
 		if main:
-			var edificios = main.get_children().filter(func(c): return c.has_method("get_building_id") or c.name.begins_with("Casa") or c.name.begins_with("Deposito"))
-			if not edificios.is_empty():
+			for id_procurado in ["deposito", "casa"]:
 				var min_d = INF
-				for e in edificios:
-					var d = global_position.distance_to(e.global_position)
-					if d < min_d:
-						min_d = d
-						base_pos = e.global_position
+				var achou = false
+				for e in main.get_children():
+					if e is BuildingNode and e.building_id == id_procurado:
+						var d = global_position.distance_to(e.global_position)
+						if d < min_d:
+							min_d = d
+							base_pos = e.global_position
+							achou = true
+				if achou:
+					break
 
 		var offset = Vector2(-56, 40) if name == "Worker1" else Vector2(56, 40)
 		_movement_system.ir_para(self, base_pos + offset)

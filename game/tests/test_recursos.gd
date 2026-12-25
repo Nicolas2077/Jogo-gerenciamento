@@ -15,6 +15,7 @@ var _aguardando_frame: bool = false # recursos sao gerados com call_deferred
 func _initialize():
 	print("=== Testes de Recursos Espalhados e Renascimento ===")
 
+
 	var scene = load("res://scenes/main.tscn")
 	if not scene:
 		push_error("Falha ao carregar cena")

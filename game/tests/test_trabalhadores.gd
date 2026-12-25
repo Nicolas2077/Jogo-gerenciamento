@@ -11,6 +11,8 @@ var _test_passed = false
 
 func _initialize():
 	print("=== Testes Trabalhadores Autônomos ===")
+
+
 	var scene = load("res://scenes/main.tscn")
 	if not scene:
 		push_error("Falha ao carregar main.tscn")

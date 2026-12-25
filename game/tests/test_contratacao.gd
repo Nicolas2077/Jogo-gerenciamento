@@ -98,7 +98,11 @@ func _process(delta: float) -> bool:
 		if not perto:
 			push_error("FAIL: Novo trabalhador nao nasceu perto da Casa")
 			quit(1)
-		print("PASS: Teste 3 - Trabalhador contratado, custo descontado uma vez, nasceu perto da Casa")
+		for w in get_nodes_in_group("workers"):
+			if not w.get_node_or_null("CharacterVisual") or not w.get_node_or_null("CollisionShape2D"):
+				push_error("FAIL: Trabalhador contratado invisivel/sem colisao: " + w.name)
+				quit(1)
+		print("PASS: Teste 3 - Trabalhador contratado visivel, custo descontado uma vez, nasceu perto da Casa")
 
 		# Teste 4: segunda Casa aumenta o limite para 4
 		_inventario.limpar()

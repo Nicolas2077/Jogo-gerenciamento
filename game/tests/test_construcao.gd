@@ -12,6 +12,7 @@ var _awaiting_frame: bool = false
 func _initialize():
 	print("=== Testes de Construção ===")
 
+
 	var scene = load("res://scenes/main.tscn")
 	if not scene:
 		push_error("FAIL: Falha ao carregar main.tscn")

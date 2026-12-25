@@ -50,6 +50,18 @@ func coletar(qtd: int = 1) -> int:
 
 	return colhido
 
+## Usado pelo save/load e pelo novo jogo: ajusta a quantidade e o visual.
+func definir_quantidade(qtd: int) -> void:
+	quantidade_restante = max(qtd, 0)
+	if quantidade_restante <= 0:
+		_esta_esgotado = true
+		_timer_regen = 0.0
+		_esconder()
+	else:
+		_esta_esgotado = false
+		_timer_regen = 0.0
+		_mostrar()
+
 func _renascer() -> void:
 	_esta_esgotado = false
 	_timer_regen = 0.0

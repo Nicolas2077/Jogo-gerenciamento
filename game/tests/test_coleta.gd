@@ -14,6 +14,7 @@ var _madeira_inicial: int = 0
 func _initialize():
 	print("=== Testes de Clique e Coleta ===")
 
+
 	var scene = load("res://scenes/main.tscn")
 	if not scene:
 		push_error("Falha ao carregar cena main.tscn")

@@ -191,6 +191,12 @@ text = "Contratar (3 Mad, 2 Ped)"
 flat = false
 focus_mode = 2
 
+[node name="NovoJogoButton" type="Button" parent="HUD/BuildPanel/BuildButtons"]
+layout_mode = 2
+text = "Novo jogo"
+flat = false
+focus_mode = 2
+
 [node name="TrabalhadoresLabel" type="Label" parent="HUD"]
 offset_left = 10.0
 offset_top = 110.0
