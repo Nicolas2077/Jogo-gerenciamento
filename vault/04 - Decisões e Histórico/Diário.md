@@ -33,6 +33,54 @@ tags: [historico, diario, sessoes]
 
 **Próximo passo**: Implementar **Coleta** (ResourceNode + Player coleta + Worker automatizado)
 
+## 2026-12-24 | <commit pendente> | Sistema 2: Construção com Casa + limite de trabalhadores + contratar
+
+**Feito**:
+- Implementado Sistema 2 (construção com função): `ConstrucaoSystem` com fantasma, snap 32x32, `_tentar_construir` desconta custo uma única vez, `limite_trabalhadores` (base 2, +1 por Casa) e `contratar_trabalhador` (custo via `contratacao.tres`, nasce perto da Casa, bloqueado no limite).
+- Criados `scripts/data/contratacao_definition.gd` (`class_name ContratacaoDefinition`) e `scripts/data/contratacao.tres` (custo wood:3, stone:2).
+- Corrigido `call_deferred("_definir_contagem_trabalhadores")` (forma string) em `construcao_sistema.gd`, eliminando SCRIPT ERROR de compilação que derrubava `hud_visual.gd`.
+- Reescrito `tests/test_contratacao.gd` seguindo padrão de `test_construcao.gd` (quit imediato em falha, `limpar()` entre estágios): 6/6 passando.
+- Revertido `game/project.godot` (`main_scene` de volta a `res://scenes/main.tscn`).
+- Removidos arquivos de sonda `tests/_probe.gd`, `tests/_user_check.gd` (e `.uid`).
+- Suíte completa (8 testes) passando com exit code 0; `test_main.gd` com zero SCRIPT ERROR.
+
+**Arquivos criados/atualizados**:
+- `game/scripts/systems/construcao_sistema.gd` (alterado)
+- `game/scripts/visuals/hud_visual.gd` (alterado)
+- `game/scripts/data/contratacao_definition.gd` (novo)
+- `game/scripts/data/contratacao.tres` (novo)
+- `game/tests/test_contratacao.gd` (reescrito)
+- `game/project.godot` (revertido main_scene)
+- `vault/00 - Inicio/Estado atual.md` (atualizado)
+- `vault/04 - Decisões e Histórico/Diário.md` (esta entrada)
+
+**Testes**: 8/8 passando (exit code 0): main, movimento, coleta, recursos, trabalhadores, wasd, construcao (6/6), contratacao (6/6).
+**Prova**: saída de teste colada nesta sessão; zero SCRIPT ERROR em test_main; log de boot do jogo principal pendente (servidor de comandos bloqueado).
+**Próximo passo**: encerrar processos Godot pendentes, commit + push do Sistema 2, depois Sistema 3 (Save/Load JSON).
+
+## 2026-12-25 | c420220 | Sistema 3: Save/Load JSON com auto-save
+
+**Feito**:
+- Implementado Sistema 3 (Save/Load): `scripts/systems/save_system.gd` com salvar/carregar em user://save.txt (formato texto simples por limitações da API JSON do Godot 4.8 console).
+- Salva: inventario, construcoes (id+posicao), trabalhadores (posicao), player (posicao), recursos esgotados.
+- Auto-save a cada 30s (_process) e ao fechar janela (NOTIFICATION_WM_CLOSE_REQUEST).
+- Carregar: clear+append do inventario (nunca atribui direto em variavel tipada); save corrompido ou ausente nao quebra o jogo (push_warning + return false).
+- `novo_jogo()`: limpa inventario, remove construcoes e trabalhadores, reseta limite e posicao do player.
+- `game/scenes/main.tscn`: SaveSystem adicionado como filho de Main.
+- Criado `tests/test_save.gd` (4 testes: salvar/carregar inventario, salvar/carregar player, save corrompido nao quebra, save nao encontrado nao quebra).
+- Excluidos arquivos temporarios de debug (_test_save_min.gd, _test_file.gd, _test_save_attrs.gd, _test_json_api.gd, json_api_log.txt, boot_check.log).
+
+**Arquivos criados/atualizados**:
+- `game/scripts/systems/save_system.gd` (novo)
+- `game/scenes/main.tscn` (alterado - add SaveSystem)
+- `game/tests/test_save.gd` (novo)
+- `vault/00 - Inicio/Estado atual.md` (atualizado)
+- `vault/04 - Decisões e Histórico/Diário.md` (esta entrada)
+
+**Testes**: 9/9 passando (exit code 0): main, movimento, coleta, recursos, trabalhadores, wasd, construcao (6/6), contratacao (6/6), save (4/4).
+**Prova**: saída de todos os 9 testes colada nesta sessão; zero SCRIPT ERROR em todos os testes; test_main.gd confirma main.tscn carrega sem SCRIPT ERROR.
+**Próximo passo**: Conteúdo, balanceamento ou próximas funcionalidades (Tech Tree, economia, etc).
+
 ---
 
 ## Template para novas entradas
