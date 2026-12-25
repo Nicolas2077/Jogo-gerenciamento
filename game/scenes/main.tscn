@@ -142,6 +142,23 @@ text = "0"
 horizontal_alignment = 0
 vertical_alignment = 1
 
+[node name="ComidaText" type="Label" parent="HUD"]
+offset_left = 280.0
+offset_top = 10.0
+offset_right = 330.0
+offset_bottom = 40.0
+text = "Comida:"
+vertical_alignment = 1
+
+[node name="ComidaLabel" type="Label" parent="HUD"]
+offset_left = 330.0
+offset_top = 10.0
+offset_right = 380.0
+offset_bottom = 40.0
+text = "0"
+horizontal_alignment = 0
+vertical_alignment = 1
+
 [node name="WoodText" type="Label" parent="HUD"]
 offset_left = 20.0
 offset_top = 10.0
@@ -161,13 +178,13 @@ vertical_alignment = 1
 [node name="Background" type="Panel" parent="HUD"]
 offset_left = 10.0
 offset_top = 5.0
-offset_right = 310.0
+offset_right = 390.0
 offset_bottom = 45.0
 
 [node name="BuildPanel" type="PanelContainer" parent="HUD"]
 offset_left = 10.0
 offset_top = 55.0
-offset_right = 310.0
+offset_right = 390.0
 offset_bottom = 105.0
 
 [node name="BuildButtons" type="HBoxContainer" parent="HUD/BuildPanel"]
@@ -182,6 +199,12 @@ focus_mode = 2
 [node name="DepositoButton" type="Button" parent="HUD/BuildPanel/BuildButtons"]
 layout_mode = 2
 text = "Depósito (2 Mad, 2 Ped)"
+flat = false
+focus_mode = 2
+
+[node name="FazendaButton" type="Button" parent="HUD/BuildPanel/BuildButtons"]
+layout_mode = 2
+text = "Fazenda (8 Mad, 4 Ped)"
 flat = false
 focus_mode = 2
 
@@ -214,6 +237,50 @@ offset_bottom = 40.0
 text = ""
 vertical_alignment = 1
 visible = false
+
+[node name="InfoPanel" type="Panel" parent="HUD"]
+offset_left = 620.0
+offset_top = 10.0
+offset_right = 900.0
+offset_bottom = 110.0
+visible = false
+
+[node name="NomeLabel" type="Label" parent="HUD/InfoPanel"]
+offset_left = 10.0
+offset_top = 8.0
+offset_right = 200.0
+offset_bottom = 28.0
+text = ""
+
+[node name="DescricaoLabel" type="Label" parent="HUD/InfoPanel"]
+offset_left = 10.0
+offset_top = 30.0
+offset_right = 200.0
+offset_bottom = 50.0
+text = ""
+
+[node name="CustoLabel" type="Label" parent="HUD/InfoPanel"]
+offset_left = 10.0
+offset_top = 52.0
+offset_right = 200.0
+offset_bottom = 72.0
+text = ""
+
+[node name="EfeitoLabel" type="Label" parent="HUD/InfoPanel"]
+offset_left = 10.0
+offset_top = 74.0
+offset_right = 200.0
+offset_bottom = 94.0
+text = ""
+
+[node name="PosicionarButton" type="Button" parent="HUD/InfoPanel"]
+offset_left = 10.0
+offset_top = 98.0
+offset_right = 100.0
+offset_bottom = 118.0
+text = "Posicionar"
+flat = false
+focus_mode = 2
 
 [node name="GeracaoRecursos" type="Node" parent="."]
 script = ExtResource("14_geracao")

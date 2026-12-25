@@ -5,7 +5,7 @@ class_name Player
 
 var _movement_system: Node
 var _inventario: InventarioSystem
-var _alvo_coleta: ResourceNode = null
+var _alvo_coleta = null
 var _esta_coletando: bool = false
 var _tempo_coleta: float = 0.0
 var _tempo_coleta_total: float = 0.0
@@ -46,8 +46,11 @@ func handle_click(mouse_pos: Vector2) -> void:
 			if collider is ResourceNode:
 				ir_para_recurso(collider)
 				return
+			if collider is BuildingNode and collider.building_id == "fazenda" and collider.esta_pronta():
+				ir_para_fazenda(collider)
+				return
 
-		var mais_perto: ResourceNode = null
+		var mais_perto: Node2D = null
 		var menor_dist := 72.0
 		for node in get_tree().get_nodes_in_group("recursos"):
 			if node is ResourceNode:
@@ -58,6 +61,21 @@ func handle_click(mouse_pos: Vector2) -> void:
 		if mais_perto:
 			ir_para_recurso(mais_perto)
 			return
+
+		# Procura tambem por fazenda pronta mais proxima
+		var main = get_tree().get_root().find_child("Main", true, false)
+		if main:
+			var fazenda_perto = null
+			var menor_dist_f := 72.0
+			for child in main.get_children():
+				if child is BuildingNode and child.building_id == "fazenda" and child.esta_pronta():
+					var d := mouse_pos.distance_to(child.global_position)
+					if d < menor_dist_f:
+						menor_dist_f = d
+						fazenda_perto = child
+			if fazenda_perto:
+				ir_para_fazenda(fazenda_perto)
+				return
 
 		_cancelar_coleta_atual()
 		if _movement_system:
@@ -70,7 +88,17 @@ func _on_chegou(alvo: Node2D) -> void:
 	if _alvo_coleta != null and is_instance_valid(_alvo_coleta):
 		if _movement_system:
 			_movement_system.parar(self)
-		_iniciar_coleta(_alvo_coleta)
+
+		if _alvo_coleta is BuildingNode and _alvo_coleta.building_id == "fazenda":
+			# Colheita instantanea da fazenda
+			var comida_qtd = _alvo_coleta.colher()
+			if comida_qtd > 0 and _inventario:
+				_inventario.adicionar("comida", comida_qtd)
+			_alvo_coleta = null
+			_esta_coletando = false
+			_tempo_coleta = 0.0
+		else:
+			_iniciar_coleta(_alvo_coleta)
 
 func _on_travado(alvo: Node2D) -> void:
 	if alvo == self:
@@ -87,6 +115,18 @@ func ir_para_recurso(recurso: ResourceNode) -> void:
 		if dir == Vector2.ZERO:
 			dir = Vector2.DOWN
 		_movement_system.ir_para(self, recurso.global_position + dir * 44.0)
+
+func ir_para_fazenda(fazenda) -> void:
+	if not is_instance_valid(fazenda):
+		return
+
+	_cancelar_coleta_atual()
+	_alvo_coleta = fazenda
+	if _movement_system:
+		var dir = (global_position - fazenda.global_position).normalized()
+		if dir == Vector2.ZERO:
+			dir = Vector2.DOWN
+		_movement_system.ir_para(self, fazenda.global_position + dir * 44.0)
 
 func _iniciar_coleta(recurso: ResourceNode) -> void:
 	if _esta_coletando:

@@ -6,7 +6,8 @@ signal aviso_exibido(mensagem: String)
 
 var building_definitions: Dictionary = {
 	"casa": preload("res://scripts/data/casa.tres"),
-	"deposito": preload("res://scripts/data/deposito.tres")
+		"deposito": preload("res://scripts/data/deposito.tres"),
+		"fazenda": preload("res://scripts/data/fazenda.tres")
 }
 
 var modo_construcao_ativo: String = "" # id da construcao ou ""

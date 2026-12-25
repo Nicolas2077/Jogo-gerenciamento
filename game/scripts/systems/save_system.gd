@@ -51,7 +51,11 @@ func salvar() -> void:
 	if _main:
 		for c in _main.get_children():
 			if c is BuildingNode and is_instance_valid(c) and not c.is_queued_for_deletion():
-				linhas.append("build:" + c.building_id + "=" + str(c.global_position.x) + "," + str(c.global_position.y))
+				var linha = "build:" + c.building_id + "=" + str(c.global_position.x) + "," + str(c.global_position.y)
+				# Fazenda também salva o estágio de crescimento
+				if c is BuildingNode and c.building_id == "fazenda":
+					linha += "," + str(c._estagio)
+				linhas.append(linha)
 
 	for w in get_tree().get_nodes_in_group("workers"):
 		if is_instance_valid(w) and not w.is_queued_for_deletion():
@@ -79,7 +83,7 @@ func _coords(texto: String) -> Vector2:
 func carregar() -> bool:
 	var file = FileAccess.open(SAVE_PATH, FileAccess.READ)
 	if not file:
-		push_warning("Save nao encontrado: " + SAVE_PATH)
+		push_warning("Save não encontrado: " + SAVE_PATH)
 		return false
 	var texto = file.get_as_text()
 	file.close()
@@ -91,10 +95,10 @@ func carregar() -> bool:
 			if linha.substr(8) == str(SAVE_VERSION):
 				versao_valida = true
 			else:
-				push_warning("Versao do save invalida")
+				push_warning("Versão do save inválida")
 				return false
 	if not versao_valida:
-		push_warning("Save sem versao valida")
+		push_warning("Save sem versão válida")
 		return false
 
 	# Inventário
@@ -128,11 +132,21 @@ func carregar() -> bool:
 			if not _construcao.building_definitions.has(building_id):
 				continue
 			var def = _construcao.building_definitions[building_id]
-			var nodo = StaticBody2D.new()
+			# Fazenda usa seu próprio script com estágio de crescimento
+			var eh_fazenda = (building_id == "fazenda")
+			var nodo
+			if eh_fazenda:
+				nodo = preload("res://scripts/core/fazenda.gd").new()
+			else:
+				nodo = StaticBody2D.new()
+				nodo.set_script(preload("res://scripts/core/building.gd"))
 			nodo.name = "Building_" + building_id + "_load"
-			nodo.set_script(preload("res://scripts/core/building.gd"))
 			nodo.set("building_id", building_id)
-			nodo.global_position = _coords(resto.substr(eq + 1))
+
+			# Parse posição e (opcional) estágio da fazenda
+			var partes_pos = resto.substr(eq + 1).split(",")
+			nodo.global_position = _coords(partes_pos[0] + "," + partes_pos[1])
+
 			var col = CollisionShape2D.new()
 			var rect = RectangleShape2D.new()
 			rect.size = Vector2(def.tamanho.x * 32, def.tamanho.y * 32)
@@ -145,6 +159,15 @@ func carregar() -> bool:
 			vis.set("is_ghost", false)
 			nodo.add_child(vis)
 			_main.add_child(nodo)
+
+			# Restaura o estágio de crescimento da fazenda
+			if eh_fazenda and partes_pos.size() >= 3:
+				var estagio = partes_pos[2].to_int()
+				var fazenda = nodo
+				fazenda._estagio = estagio
+				fazenda._timer_crescimento = 0.0
+				fazenda._atualizar_visual()
+
 			_construcao.emit_signal("construcao_criada", building_id, nodo.global_position)
 
 	# Trabalhadores: reposiciona os que existem, cria os que faltam

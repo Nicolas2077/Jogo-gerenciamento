@@ -8,6 +8,8 @@ var _movement_system: Node
 var _inventario: InventarioSystem
 var _alvo_recurso: Node2D = null
 var _alvo_base: Node2D = null
+var _alvo_eh_fazenda: bool = false
+var _comida_para_entregar: int = 0
 
 enum State { IDLE, GOING_TO_RESOURCE, COLLECTING, GOING_TO_BASE, DELIVERING }
 var _state: State = State.IDLE
@@ -80,8 +82,13 @@ func _physics_process(delta: float) -> void:
 
 		State.DELIVERING:
 			# Entregar ao inventario geral/deposito
-			_inventario.adicionar(_alvo_recurso.resource_id if is_instance_valid(_alvo_recurso) else "wood", 1)
+			if _comida_para_entregar > 0:
+				_inventario.adicionar("comida", _comida_para_entregar)
+				_comida_para_entregar = 0
+			elif is_instance_valid(_alvo_recurso):
+				_inventario.adicionar(_alvo_recurso.resource_id, 1)
 			_alvo_recurso = null
+			_alvo_eh_fazenda = false
 			_state = State.IDLE
 
 func _procurar_recurso() -> void:
@@ -90,29 +97,44 @@ func _procurar_recurso() -> void:
 		return
 
 	var recursos = main.get_children().filter(func(c): return c is ResourceNode and is_instance_valid(c) and c.quantidade_restante > 0)
-	if recursos.is_empty():
+	var fazendas = main.get_children().filter(func(c): return c is BuildingNode and c.building_id == "fazenda" and is_instance_valid(c) and c.esta_pronta())
+
+	# Lista unificada de alvos: recursos e fazendas prontas
+	var alvos = []
+	for r in recursos:
+		alvos.append({"node": r, "tipo": "recurso"})
+	for f in fazendas:
+		alvos.append({"node": f, "tipo": "fazenda"})
+
+	if alvos.is_empty():
 		return
 
 	# Escolher o mais próximo disponível que não esteja sendo visado por outro trabalhador
 	var mais_proximo = null
+	var tipo_proximo = ""
 	var menor_dist = INF
 
 	var ocupados = []
 	for outro in get_tree().get_nodes_in_group("workers"):
 		if outro != self and outro._alvo_recurso != null:
 			ocupados.append(outro._alvo_recurso)
-	for r in recursos:
-		if r in ocupados and recursos.size() > 1:
+
+	for alvo in alvos:
+		var node = alvo["node"]
+		var tipo = alvo["tipo"]
+		if node in ocupados and alvos.size() > 1:
 			continue
-		var d = global_position.distance_to(r.global_position)
+		var d = global_position.distance_to(node.global_position)
 		if d < menor_dist:
 			menor_dist = d
-			mais_proximo = r
+			mais_proximo = node
+			tipo_proximo = tipo
 
 	if mais_proximo:
 		_alvo_recurso = mais_proximo
+		_alvo_eh_fazenda = (tipo_proximo == "fazenda")
 		_state = State.GOING_TO_RESOURCE
-		# Ir para um ponto ao lado do recurso (offset de 35px para nao ficar em cima)
+		# Ir para um ponto ao lado do alvo (offset de 35px para nao ficar em cima)
 		var dir = (global_position - mais_proximo.global_position).normalized()
 		if dir == Vector2.ZERO:
 			dir = Vector2.RIGHT
@@ -125,12 +147,41 @@ func _on_chegou(alvo: Node2D) -> void:
 
 	if _state == State.GOING_TO_RESOURCE:
 		if is_instance_valid(_alvo_recurso):
-			_state = State.COLLECTING
-			_tempo_coleta = 0.0
-			if _alvo_recurso.definition != null:
-				_tempo_coleta_total = _alvo_recurso.definition.tempo_coleta
+			if _alvo_eh_fazenda:
+				# Colheita instantanea da fazenda pronta
+				var comida_qtd = _alvo_recurso.colher()
+				if comida_qtd > 0 and _inventario:
+					_comida_para_entregar = comida_qtd
+				else:
+					_comida_para_entregar = 0
+				_alvo_recurso = null
+				_alvo_eh_fazenda = false
+				_state = State.GOING_TO_BASE
+				# Vai ate a base entregar a comida
+				var main = get_tree().get_root().find_child("Main", true, false)
+				var base_pos = Vector2(640, 360)
+				if main:
+					for id_procurado in ["deposito", "casa"]:
+						var min_d = INF
+						var achou = false
+						for e in main.get_children():
+							if e is BuildingNode and e.building_id == id_procurado:
+								var d = global_position.distance_to(e.global_position)
+								if d < min_d:
+									min_d = d
+									base_pos = e.global_position
+									achou = true
+						if achou:
+							break
+				var offset = Vector2(-56, 40) if name == "Worker1" else Vector2(56, 40)
+				_movement_system.ir_para(self, base_pos + offset)
 			else:
-				_tempo_coleta_total = 1.0
+				_state = State.COLLECTING
+				_tempo_coleta = 0.0
+				if _alvo_recurso.definition != null:
+					_tempo_coleta_total = _alvo_recurso.definition.tempo_coleta
+				else:
+					_tempo_coleta_total = 1.0
 		else:
 			_state = State.IDLE
 
