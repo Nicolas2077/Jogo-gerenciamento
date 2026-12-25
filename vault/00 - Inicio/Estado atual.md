@@ -5,7 +5,7 @@ tags: [inicio, estado-atual, resumo]
 # Estado Atual
 
 > **Última atualização**: 2026-12-25  
-> **Último commit**: `c420220` Sistema 3: Save/Load JSON com auto-save.  
+> **Último commit**: `095cbdb` Adição 1: Fazenda, comida e painel de info de construcoes.  
 > **Branch**: master (commitado e pusheado).
 
 ---
@@ -21,7 +21,7 @@ tags: [inicio, estado-atual, resumo]
 - **GroundVisual** (Node2D) — script `res://scripts/visuals/ground_visual.gd`: chão de grama quadriculado + borda visível
 - **CameraFollow** (Camera2D) — script `res://scripts/visuals/camera_follow.gd`: follow suave + clamp nos limites
 - **ClickMarker** (Node2D pool) — script `res://scripts/visuals/click_marker.gd`: anel expansivo no clique
-- **HUDVisual** (CanvasLayer) — script `res://scripts/visuals/hud_visual.gd`: madeira + pedra com ícones
+- **HUDVisual** (CanvasLayer) — script `res://scripts/visuals/hud_visual.gd`: madeira, pedra e comida com ícones; painel de informacoes da construcao selecionada (nome, descricao, custo, efeito vindos dos .tres)
 - **Recursos no mapa**: Tree1, Tree2 (madeira), Rock1 (pedra) com `ResourceNode` + `ResourceVisual` (balanço, números flutuantes, fade out ao esgotar)
 
 ### Sistema de Coleta e Inventário [EXISTE]
@@ -45,6 +45,15 @@ tags: [inicio, estado-atual, resumo]
 - `novo_jogo()`: limpa inventario, remove construcoes e trabalhadores, reseta limite e posicao do player.
 - main.tscn: SaveSystem adicionado como filho de Main.
 
+### Sistema de Fazenda e Comida [EXISTE] (Adicao 1)
+- `scripts/core/fazenda.gd` (`extends BuildingNode`): estagios 0-3 (terra, broto, crescida, pronta), `tempo_crescimento` e `comida_por_colheita` nos dados, cresce sozinha no `_process`, `colher()` retorna comida e reseta ao estagio 0
+- `scripts/data/fazenda.tres`: id fazenda, custo wood:8, stone:4, tamanho 3x2, descricao e efeito
+- `scripts/data/comida.tres`: novo ResourceDefinition id comida
+- `scripts/systems/construcao_sistema.gd`: fazenda registrada em `building_definitions`
+- `scripts/core/worker.gd` e `scripts/core/player.gd`: enxergam Fazenda pronta como alvo de coleta via `BuildingNode and building_id == "fazenda"` (sem depender de `class_name`); colheita instantanea ao chegar e entrega comida ao inventario
+- `scripts/systems/save_system.gd`: salva/restaura o estagio de crescimento da fazenda na linha `build:fazenda=x,y,estagio`
+- Trabalhadores nao escolhem a mesma fazenda que outro trabalhador quando ha outra livre
+
 ### Visual Mínimo Jogável [CONCLUÍDO]
 - `scripts/visuals/ground_visual.gd`: grama checkerboard + borda via `_draw()`
 - `scripts/visuals/character_visual.gd`: corpo, cabeça, sombra elíptica, bobbing, facing suave
@@ -64,13 +73,14 @@ tags: [inicio, estado-atual, resumo]
 - `tests/test_wasd.gd` ✓ (exit code 0)
 - `tests/test_construcao.gd` ✓ (6/6, exit code 0)
 - `tests/test_contratacao.gd` ✓ (6/6, exit code 0)
-- `tests/test_save.gd` ✓ (4/4, exit code 0)
+- `tests/test_save.gd` ✓ (7/7, exit code 0)
+- `tests/test_fazenda.gd` ✓ (8/8, exit code 0)
 - Godot headless (`--script tests/*.gd`) sem SCRIPT ERROR ✓
 
 ---
 
 ## O que NÃO existe ainda [PLANEJADO]
-- Construções e máquinas de produção
-- Trabalhadores automatizados avançados (levar ao baú/depósito)
+- Mais construcoes e maquinas de producao (alem da Fazenda basica)
+- Trabalhadores automatizados avancados (rotas, deposito, refinamento)
 - Economia e refinamento
-- Tecnologias e árvores de progressão
+- Tecnologias e arvores de progressao
