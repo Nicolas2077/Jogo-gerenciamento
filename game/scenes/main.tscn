@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/systems/geracao_recursos.gd" id="14_geracao"]
@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scripts/visuals/click_marker.gd" id="11_click"]
 [ext_resource type="Script" path="res://scripts/visuals/hud_visual.gd" id="12_hud"]
 [ext_resource type="Script" path="res://scripts/systems/construcao_sistema.gd" id="13_construcao"]
+[ext_resource type="Script" path="res://scripts/systems/save_system.gd" id="15_save"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]
 size = Vector2(32, 32)
@@ -184,6 +185,21 @@ text = "Depósito (2 Mad, 2 Ped)"
 flat = false
 focus_mode = 2
 
+[node name="ContratarButton" type="Button" parent="HUD/BuildPanel/BuildButtons"]
+layout_mode = 2
+text = "Contratar (3 Mad, 2 Ped)"
+flat = false
+focus_mode = 2
+
+[node name="TrabalhadoresLabel" type="Label" parent="HUD"]
+offset_left = 10.0
+offset_top = 110.0
+offset_right = 210.0
+offset_bottom = 145.0
+text = "Trabalhadores: 0/0"
+horizontal_alignment = 0
+vertical_alignment = 1
+
 [node name="AvisoLabel" type="Label" parent="HUD"]
 offset_left = 320.0
 offset_top = 10.0
@@ -195,3 +211,6 @@ visible = false
 
 [node name="GeracaoRecursos" type="Node" parent="."]
 script = ExtResource("14_geracao")
+
+[node name="SaveSystem" type="Node" parent="."]
+script = ExtResource("15_save")
