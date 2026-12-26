@@ -5,7 +5,7 @@ tags: [inicio, estado-atual, resumo]
 # Estado Atual
 
 > **Última atualização**: 2026-12-25  
-> **Último commit**: `095cbdb` Adição 1: Fazenda, comida e painel de info de construcoes.  
+> **Último commit**: `e1d48a9` Correcao: bonus de ferramentas para jogador e trabalhadores.  
 > **Branch**: master (commitado e pusheado).
 
 ---
@@ -62,6 +62,7 @@ tags: [inicio, estado-atual, resumo]
 - Ferramentas compradas sao guardadas no inventario (item qtd 1), logo salvas automaticamente no save (inv:)
 - HUD: botoes Machadinha e Picareta, desabilitam se ja tem ou sem recursos, aviso de sucesso/falha
 - Worker e Player aplicam bonus de velocidade ao coletar o recurso afetado (tempo de coleta reduzido)
+- Correcao desta sessao: o bonus so funcionava nos testes automatizados. No jogo real o Player aplicava o bonus dentro do `else` de `definicao` (sempre 1.0) e o Worker nunca carregava `_ferramenta_sys`. Corrigido em `player.gd` (bonus fora do if/else + fallback de null) e `worker.gd` (bloco de coleta reescrito, sem `else` vazio nem bonus duplicado; `_ferramenta_sys` carregado com fallback). Coberto por regressao em `test_ferramentas.gd`.
 
 ### Visual Mínimo Jogável [CONCLUÍDO]
 - `scripts/visuals/ground_visual.gd`: grama checkerboard + borda via `_draw()`
@@ -84,7 +85,7 @@ tags: [inicio, estado-atual, resumo]
 - `tests/test_contratacao.gd` ✓ (6/6, exit code 0)
 - `tests/test_save.gd` ✓ (7/7, exit code 0)
 - `tests/test_fazenda.gd` ✓ (9/9, exit code 0)
-- `tests/test_ferramentas.gd` ✓ (8/8, exit code 0)
+- `tests/test_ferramentas.gd` ✓ (11/11, exit code 0) — tempo real de coleta: jogador e worker, madeira sem/com machadinha, pedra com picareta, compra sem recurso nao desconta, save carrega ferramentas
 - Godot headless (`--script tests/*.gd`) sem SCRIPT ERROR ✓
 
 ---
