@@ -209,6 +209,38 @@ func _process(delta: float) -> bool:
 			fazenda2.queue_free()
 			fazenda.queue_free()
 
+			# Teste 9: Fazenda construida pelo caminho real do jogo (modo de
+			# construcao + posicionar) nasce com o script da Fazenda, nao o
+			# generico. Sem isto ela nunca cresce/colhe e worker/save quebram.
+			_inventario.limpar()
+			_inventario.adicionar("wood", 20)
+			_inventario.adicionar("stone", 20)
+			_construcao_sys.iniciar_modo_construcao("fazenda")
+			for x in range(128, 1152, 64):
+				for y in range(128, 640, 64):
+					if _construcao_sys.modo_construcao_ativo == "":
+						break
+					_construcao_sys._fantasma.global_position = Vector2(x, y)
+					_construcao_sys._tentar_construir()
+				if _construcao_sys.modo_construcao_ativo == "":
+					break
+			var fazenda_real = null
+			for c in _main.get_children():
+				if c is BuildingNode and c.building_id == "fazenda" and not c.is_queued_for_deletion():
+					fazenda_real = c
+			if fazenda_real == null:
+				_falhou_com("Fazenda nao foi construida pelo caminho real")
+				return false
+			if not fazenda_real.has_method("esta_pronta") or not fazenda_real.has_method("colher"):
+				_falhou_com("Fazenda construida sem esta_pronta/colher (script generico?)")
+				return false
+			if fazenda_real.get_node_or_null("BuildingVisual") == null:
+				_falhou_com("Fazenda construida sem visual nomeado BuildingVisual")
+				return false
+			print("PASS: Teste 9 - Fazenda construida pelo jogo cresce e colhe")
+			fazenda_real.queue_free()
+			_inventario.limpar()
+
 			print("\n=== TODOS OS TESTES DE FAZENDA E COMIDA PASSARAM ===")
 			quit(0)
 			return false

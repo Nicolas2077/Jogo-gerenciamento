@@ -151,10 +151,16 @@ func _tentar_construir() -> void:
 			cancelar_modo_construcao()
 			return
 			
-	# Instancia a construção no mapa
-	var building_node = StaticBody2D.new()
+	# Instancia a construção no mapa. A Fazenda precisa do script dela
+	# (crescimento/colheita); com o script generico ela nunca fica pronta
+	# e worker/save quebram chamando esta_pronta()/_estagio.
+	var building_node
+	if def.id == "fazenda":
+		building_node = preload("res://scripts/core/fazenda.gd").new()
+	else:
+		building_node = StaticBody2D.new()
+		building_node.set_script(preload("res://scripts/core/building.gd"))
 	building_node.name = "Building_" + def.id + "_" + str(Time.get_ticks_msec())
-	building_node.set_script(preload("res://scripts/core/building.gd"))
 	building_node.set("building_id", def.id)
 	building_node.global_position = pos
 	
@@ -165,6 +171,7 @@ func _tentar_construir() -> void:
 	building_node.add_child(col)
 	
 	var vis = Node2D.new()
+	vis.name = "BuildingVisual" # a Fazenda procura este nome p/ cor do estagio
 	vis.script = preload("res://scripts/visuals/building_visual.gd")
 	vis.set("building_id", def.id)
 	vis.set("is_ghost", false)

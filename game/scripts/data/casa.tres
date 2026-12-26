@@ -6,6 +6,8 @@
 script = ExtResource("1_def")
 id = "casa"
 nome = "Casa"
+descricao = "Moradia para mais trabalhadores"
+efeito = "+1 limite de trabalhadores"
 custo = {"wood": 3}
 tamanho = Vector2i(2, 2)
 cor = Color(0.8, 0.4, 0.2, 1)

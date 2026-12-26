@@ -53,7 +53,7 @@ func salvar() -> void:
 			if c is BuildingNode and is_instance_valid(c) and not c.is_queued_for_deletion():
 				var linha = "build:" + c.building_id + "=" + str(c.global_position.x) + "," + str(c.global_position.y)
 				# Fazenda também salva o estágio de crescimento
-				if c is BuildingNode and c.building_id == "fazenda":
+				if c is BuildingNode and c.building_id == "fazenda" and c.has_method("esta_pronta"):
 					linha += "," + str(c._estagio)
 				linhas.append(linha)
 
