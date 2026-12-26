@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="FerramentaDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ferramenta_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "machadinha"
+nome = "Machadinha"
+descricao = "Machadinha para cortar madeira mais rapido"
+efeito = "Coleta de madeira 50% mais rapida"
+custo = {"wood": 5, "stone": 2}
+tipo_recurso_afetado = "wood"
+bonus_velocidade = 0.5

@@ -8,6 +8,8 @@ extends CanvasLayer
 @onready var _fazenda_btn: Button = $BuildPanel/BuildButtons/FazendaButton
 @onready var _contratar_btn: Button = $BuildPanel/BuildButtons/ContratarButton
 @onready var _novo_jogo_btn: Button = $BuildPanel/BuildButtons/NovoJogoButton
+@onready var _machadinha_btn: Button = $BuildPanel/BuildButtons/MachadinhaButton
+@onready var _picareta_btn: Button = $BuildPanel/BuildButtons/PicaretaButton
 @onready var _aviso_label: Label = $AvisoLabel
 @onready var _trabalhadores_label: Label = $TrabalhadoresLabel
 
@@ -21,6 +23,7 @@ extends CanvasLayer
 
 var _inventario: InventarioSystem
 var _construcao_sys: ConstrucaoSystem
+var _ferramenta_sys = null
 var _custo_contratacao
 var _timer_aviso: float = 0.0
 var _building_em_info: String = ""  # id da construcao sendo mostrada no painel
@@ -28,9 +31,12 @@ var _building_em_info: String = ""  # id da construcao sendo mostrada no painel
 func _ready() -> void:
 	_inventario = get_node("/root/Main/InventarioSystem")
 	_construcao_sys = get_node("/root/Main/ConstrucaoSystem")
+	_ferramenta_sys = get_node_or_null("/root/Main/FerramentaSystem")
 
 	_inventario.mudou.connect(_on_inventario_mudou)
 	_construcao_sys.aviso_exibido.connect(_on_aviso_exibido)
+	if _ferramenta_sys:
+		_ferramenta_sys.aviso_exibido.connect(_on_aviso_exibido)
 
 	_casa_btn.pressed.connect(_on_casa_pressed)
 	_deposito_btn.pressed.connect(_on_deposito_pressed)
@@ -38,6 +44,8 @@ func _ready() -> void:
 	_contratar_btn.pressed.connect(_on_contratar_pressed)
 	_novo_jogo_btn.pressed.connect(_on_novo_jogo_pressed)
 	_info_posicionar_btn.pressed.connect(_on_info_posicionar_pressed)
+	_machadinha_btn.pressed.connect(_on_machadinha_pressed)
+	_picareta_btn.pressed.connect(_on_picareta_pressed)
 
 	_custo_contratacao = load("res://scripts/data/contratacao.tres")
 	_info_panel.visible = false
@@ -63,6 +71,30 @@ func _atualizar_tudo() -> void:
 	_casa_btn.disabled = (wood < def_casa.custo["wood"])
 	_deposito_btn.disabled = (wood < def_deposito.custo["wood"] or stone < def_deposito.custo["stone"])
 	_fazenda_btn.disabled = (wood < def_fazenda.custo["wood"] or stone < def_fazenda.custo["stone"])
+
+	# Botoes de ferramentas: desabilita se ja tem ou sem recursos
+	if _ferramenta_sys:
+		var custo_mach = _ferramenta_sys.custo_de("machadinha")
+		var tem_mach = _ferramenta_sys.tem("machadinha")
+		var custo_mach_wood = 0
+		var custo_mach_stone = 0
+		if custo_mach.has("wood"):
+			custo_mach_wood = custo_mach["wood"]
+		if custo_mach.has("stone"):
+			custo_mach_stone = custo_mach["stone"]
+		var sem_rec_mach = wood < custo_mach_wood or stone < custo_mach_stone
+		_machadinha_btn.disabled = tem_mach or sem_rec_mach
+
+		var custo_pic = _ferramenta_sys.custo_de("picareta")
+		var tem_pic = _ferramenta_sys.tem("picareta")
+		var custo_pic_wood = 0
+		var custo_pic_stone = 0
+		if custo_pic.has("wood"):
+			custo_pic_wood = custo_pic["wood"]
+		if custo_pic.has("stone"):
+			custo_pic_stone = custo_pic["stone"]
+		var sem_rec_pic = wood < custo_pic_wood or stone < custo_pic_stone
+		_picareta_btn.disabled = tem_pic or sem_rec_pic
 
 func _mostrar_info_panel(building_id: String) -> void:
 	var def = _construcao_sys.building_definitions[building_id]
@@ -167,3 +199,13 @@ func _on_novo_jogo_pressed() -> void:
 		dialogo.queue_free())
 	dialogo.canceled.connect(func(): dialogo.queue_free())
 	dialogo.popup_centered()
+
+func _on_machadinha_pressed() -> void:
+	_esconder_info_panel()
+	if _ferramenta_sys:
+		_ferramenta_sys.comprar("machadinha")
+
+func _on_picareta_pressed() -> void:
+	_esconder_info_panel()
+	if _ferramenta_sys:
+		_ferramenta_sys.comprar("picareta")

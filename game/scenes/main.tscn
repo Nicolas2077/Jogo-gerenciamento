@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/systems/geracao_recursos.gd" id="14_geracao"]
@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://scripts/visuals/hud_visual.gd" id="12_hud"]
 [ext_resource type="Script" path="res://scripts/systems/construcao_sistema.gd" id="13_construcao"]
 [ext_resource type="Script" path="res://scripts/systems/save_system.gd" id="15_save"]
+[ext_resource type="Script" path="res://scripts/systems/ferramenta_sistema.gd" id="16_ferramenta"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]
 size = Vector2(32, 32)
@@ -220,6 +221,18 @@ text = "Novo jogo"
 flat = false
 focus_mode = 2
 
+[node name="MachadinhaButton" type="Button" parent="HUD/BuildPanel/BuildButtons"]
+layout_mode = 2
+text = "Machadinha (5 Mad, 2 Ped)"
+flat = false
+focus_mode = 2
+
+[node name="PicaretaButton" type="Button" parent="HUD/BuildPanel/BuildButtons"]
+layout_mode = 2
+text = "Picareta (2 Mad, 5 Ped)"
+flat = false
+focus_mode = 2
+
 [node name="TrabalhadoresLabel" type="Label" parent="HUD"]
 offset_left = 10.0
 offset_top = 110.0
@@ -287,3 +300,6 @@ script = ExtResource("14_geracao")
 
 [node name="SaveSystem" type="Node" parent="."]
 script = ExtResource("15_save")
+
+[node name="FerramentaSystem" type="Node" parent="."]
+script = ExtResource("16_ferramenta")

@@ -6,6 +6,7 @@ class_name AutonomousWorker
 
 var _movement_system: Node
 var _inventario: InventarioSystem
+var _ferramenta_sys: Node
 var _alvo_recurso: Node2D = null
 var _alvo_base: Node2D = null
 var _alvo_eh_fazenda: bool = false
@@ -55,6 +56,7 @@ func _physics_process(delta: float) -> void:
 	if not _movement_system or not _inventario:
 		_movement_system = get_node_or_null("/root/Main/MovementSystem")
 		_inventario = get_node_or_null("/root/Main/InventarioSystem")
+		_ferramenta_sys = get_node_or_null("/root/Main/FerramentaSystem")
 		return
 
 	match _state:
@@ -97,7 +99,7 @@ func _procurar_recurso() -> void:
 		return
 
 	var recursos = main.get_children().filter(func(c): return c is ResourceNode and is_instance_valid(c) and c.quantidade_restante > 0)
-	var fazendas = main.get_children().filter(func(c): return c is BuildingNode and c.building_id == "fazenda" and is_instance_valid(c) and c.esta_pronta())
+	var fazendas = main.get_children().filter(func(c): return c is BuildingNode and c.building_id == "fazenda" and is_instance_valid(c) and c.has_method("esta_pronta") and c.esta_pronta())
 
 	# Lista unificada de alvos: recursos e fazendas prontas
 	var alvos = []
@@ -182,6 +184,9 @@ func _on_chegou(alvo: Node2D) -> void:
 					_tempo_coleta_total = _alvo_recurso.definition.tempo_coleta
 				else:
 					_tempo_coleta_total = 1.0
+				# Aplica bonus da ferramenta (coleta mais rapida)
+				if _ferramenta_sys and _ferramenta_sys.has_method("bonus_multiplicador"):
+					_tempo_coleta_total *= _ferramenta_sys.bonus_multiplicador(_alvo_recurso.resource_id)
 		else:
 			_state = State.IDLE
 

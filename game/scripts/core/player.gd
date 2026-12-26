@@ -5,6 +5,7 @@ class_name Player
 
 var _movement_system: Node
 var _inventario: InventarioSystem
+var _ferramenta_sys: Node
 var _alvo_coleta = null
 var _esta_coletando: bool = false
 var _tempo_coleta: float = 0.0
@@ -19,6 +20,7 @@ func _ready() -> void:
 			_movement_system.travado.connect(_on_travado)
 
 	_inventario = get_node_or_null("/root/Main/InventarioSystem")
+	_ferramenta_sys = get_node_or_null("/root/Main/FerramentaSystem")
 
 func get_speed() -> float:
 	return speed
@@ -46,7 +48,7 @@ func handle_click(mouse_pos: Vector2) -> void:
 			if collider is ResourceNode:
 				ir_para_recurso(collider)
 				return
-			if collider is BuildingNode and collider.building_id == "fazenda" and collider.esta_pronta():
+			if collider is BuildingNode and collider.building_id == "fazenda" and collider.has_method("esta_pronta") and collider.esta_pronta():
 				ir_para_fazenda(collider)
 				return
 
@@ -68,7 +70,7 @@ func handle_click(mouse_pos: Vector2) -> void:
 			var fazenda_perto = null
 			var menor_dist_f := 72.0
 			for child in main.get_children():
-				if child is BuildingNode and child.building_id == "fazenda" and child.esta_pronta():
+				if child is BuildingNode and child.building_id == "fazenda" and child.has_method("esta_pronta") and child.esta_pronta():
 					var d := mouse_pos.distance_to(child.global_position)
 					if d < menor_dist_f:
 						menor_dist_f = d
@@ -143,6 +145,10 @@ func _iniciar_coleta(recurso: ResourceNode) -> void:
 		_tempo_coleta_total = recurso.definition.tempo_coleta
 	else:
 		_tempo_coleta_total = 1.0
+
+		# Aplica bonus da ferramenta (coleta mais rapida)
+		if _ferramenta_sys and _ferramenta_sys.has_method("bonus_multiplicador"):
+			_tempo_coleta_total *= _ferramenta_sys.bonus_multiplicador(recurso.resource_id)
 
 func _cancelar_coleta_atual() -> void:
 	if _esta_coletando or _alvo_coleta != null:

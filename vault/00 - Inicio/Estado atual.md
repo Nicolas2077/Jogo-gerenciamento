@@ -21,7 +21,7 @@ tags: [inicio, estado-atual, resumo]
 - **GroundVisual** (Node2D) — script `res://scripts/visuals/ground_visual.gd`: chão de grama quadriculado + borda visível
 - **CameraFollow** (Camera2D) — script `res://scripts/visuals/camera_follow.gd`: follow suave + clamp nos limites
 - **ClickMarker** (Node2D pool) — script `res://scripts/visuals/click_marker.gd`: anel expansivo no clique
-- **HUDVisual** (CanvasLayer) — script `res://scripts/visuals/hud_visual.gd`: madeira, pedra e comida com ícones; painel de informacoes da construcao selecionada (nome, descricao, custo, efeito vindos dos .tres)
+- **HUDVisual** (CanvasLayer) — script `res://scripts/visuals/hud_visual.gd`: madeira, pedra e comida com ícones; painel de informacoes da construcao selecionada; botoes de compra de ferramentas (Machadinha, Picareta) que mostram se ja possui ou falta recurso
 - **Recursos no mapa**: Tree1, Tree2 (madeira), Rock1 (pedra) com `ResourceNode` + `ResourceVisual` (balanço, números flutuantes, fade out ao esgotar)
 
 ### Sistema de Coleta e Inventário [EXISTE]
@@ -54,6 +54,15 @@ tags: [inicio, estado-atual, resumo]
 - `scripts/systems/save_system.gd`: salva/restaura o estagio de crescimento da fazenda na linha `build:fazenda=x,y,estagio`
 - Trabalhadores nao escolhem a mesma fazenda que outro trabalhador quando ha outra livre
 
+### Sistema de Ferramentas [EXISTE] (Adicao 2)
+- `scripts/data/ferramenta_definition.gd` (`class_name FerramentaDefinition`): id, nome, descricao, efeito, custo, tipo_recurso_afetado, bonus_velocidade
+- `scripts/data/machadinha.tres`: custo wood:5, stone:2, afeta madeira, bonus 0.5 (50% mais rapido)
+- `scripts/data/picareta.tres`: custo wood:2, stone:5, afeta pedra, bonus 0.5 (50% mais rapido)
+- `scripts/systems/ferramenta_sistema.gd`: gerencia compras, verifica `tem()`, `pode_comprar()`, `comprar()` (desconta recursos e marca item no inventario), `bonus_multiplicador(recurso_id)` retorna multiplicador de tempo de coleta
+- Ferramentas compradas sao guardadas no inventario (item qtd 1), logo salvas automaticamente no save (inv:)
+- HUD: botoes Machadinha e Picareta, desabilitam se ja tem ou sem recursos, aviso de sucesso/falha
+- Worker e Player aplicam bonus de velocidade ao coletar o recurso afetado (tempo de coleta reduzido)
+
 ### Visual Mínimo Jogável [CONCLUÍDO]
 - `scripts/visuals/ground_visual.gd`: grama checkerboard + borda via `_draw()`
 - `scripts/visuals/character_visual.gd`: corpo, cabeça, sombra elíptica, bobbing, facing suave
@@ -74,7 +83,8 @@ tags: [inicio, estado-atual, resumo]
 - `tests/test_construcao.gd` ✓ (6/6, exit code 0)
 - `tests/test_contratacao.gd` ✓ (6/6, exit code 0)
 - `tests/test_save.gd` ✓ (7/7, exit code 0)
-- `tests/test_fazenda.gd` ✓ (8/8, exit code 0)
+- `tests/test_fazenda.gd` ✓ (9/9, exit code 0)
+- `tests/test_ferramentas.gd` ✓ (8/8, exit code 0)
 - Godot headless (`--script tests/*.gd`) sem SCRIPT ERROR ✓
 
 ---
