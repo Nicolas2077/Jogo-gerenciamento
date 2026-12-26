@@ -56,7 +56,9 @@ func _physics_process(delta: float) -> void:
 	if not _movement_system or not _inventario:
 		_movement_system = get_node_or_null("/root/Main/MovementSystem")
 		_inventario = get_node_or_null("/root/Main/InventarioSystem")
+	if not _ferramenta_sys:
 		_ferramenta_sys = get_node_or_null("/root/Main/FerramentaSystem")
+	if not _movement_system or not _inventario:
 		return
 
 	match _state:
@@ -182,9 +184,9 @@ func _on_chegou(alvo: Node2D) -> void:
 				_tempo_coleta = 0.0
 				if _alvo_recurso.definition != null:
 					_tempo_coleta_total = _alvo_recurso.definition.tempo_coleta
-				else:
-					_tempo_coleta_total = 1.0
-				# Aplica bonus da ferramenta (coleta mais rapida)
+				# Aplica bonus da ferramenta (coleta mais rapida) - sempre, independente de ter definicao
+				if not _ferramenta_sys:
+					_ferramenta_sys = get_node_or_null("/root/Main/FerramentaSystem")
 				if _ferramenta_sys and _ferramenta_sys.has_method("bonus_multiplicador"):
 					_tempo_coleta_total *= _ferramenta_sys.bonus_multiplicador(_alvo_recurso.resource_id)
 		else:

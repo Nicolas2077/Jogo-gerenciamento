@@ -146,9 +146,11 @@ func _iniciar_coleta(recurso: ResourceNode) -> void:
 	else:
 		_tempo_coleta_total = 1.0
 
-		# Aplica bonus da ferramenta (coleta mais rapida)
-		if _ferramenta_sys and _ferramenta_sys.has_method("bonus_multiplicador"):
-			_tempo_coleta_total *= _ferramenta_sys.bonus_multiplicador(recurso.resource_id)
+	# Aplica bonus da ferramenta (coleta mais rapida) - sempre, independente de ter definicao
+	if not _ferramenta_sys:
+		_ferramenta_sys = get_node_or_null("/root/Main/FerramentaSystem")
+	if _ferramenta_sys and _ferramenta_sys.has_method("bonus_multiplicador"):
+		_tempo_coleta_total *= _ferramenta_sys.bonus_multiplicador(recurso.resource_id)
 
 func _cancelar_coleta_atual() -> void:
 	if _esta_coletando or _alvo_coleta != null:

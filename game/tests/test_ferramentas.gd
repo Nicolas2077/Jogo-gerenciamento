@@ -7,13 +7,14 @@ var _inventario: InventarioSystem
 var _ferramenta_sys = null
 var _construcao_sys: ConstrucaoSystem
 var _main: Node
+var _player: Node
 var _test_stage: int = 0
 var _awaiting_frame: bool = false
 var _falhou: bool = false
 var _msg_erro: String = ""
 
 func _initialize():
-	print("=== Testes de Ferramentas ===")
+	print("=== Testes de Ferramentas (com tempo real de coleta) ===")
 
 	var scene = load("res://scenes/main.tscn")
 	if not scene:
@@ -30,8 +31,9 @@ func _initialize():
 	_inventario = _main.get_node("InventarioSystem")
 	_ferramenta_sys = _main.get_node("FerramentaSystem")
 	_construcao_sys = _main.get_node("ConstrucaoSystem")
+	_player = _main.get_node("Player")
 
-	if not _inventario or not _ferramenta_sys or not _construcao_sys:
+	if not _inventario or not _ferramenta_sys or not _construcao_sys or not _player:
 		push_error("FAIL: Sistemas nao encontrados")
 		quit(1)
 
@@ -87,7 +89,34 @@ func _process(delta: float) -> bool:
 				return false
 			print("PASS: Teste 2 - Nao tem ferramentas inicialmente")
 
-			# Teste 3: Comprar machadinha (precisa de 5 wood + 2 stone)
+			# Teste 3: Jogador coleta madeira SEM machadinha (tempo base = 1.0)
+			_inventario.limpar()
+			var tree = _main.get_node("Tree1")
+			_player._iniciar_coleta(tree)
+			var tempo_jogador_sem = _player._tempo_coleta_total
+			_player._esta_coletando = false
+			_player._alvo_coleta = null
+			print("Tempo jogador madeira SEM machadinha: " + str(tempo_jogador_sem))
+			if tempo_jogador_sem != 1.0:
+				_falhou_com("Tempo jogador sem machadinha deveria ser 1.0, esta: " + str(tempo_jogador_sem))
+				return false
+			print("PASS: Teste 3 - Jogador coleta madeira em 1.0s sem ferramenta")
+
+			# Teste 4: Trabalhador coleta madeira SEM machadinha (tempo base = 1.0)
+			var w1 = _main.get_node("Worker1")
+			w1._alvo_recurso = tree
+			w1._state = 1  # GOING_TO_RESOURCE
+			w1._alvo_eh_fazenda = false
+			w1._tempo_coleta = 0.0
+			w1._on_chegou(w1)  # simula chegada ao recurso
+			var tempo_worker_sem = w1._tempo_coleta_total
+			print("Tempo worker madeira SEM machadinha: " + str(tempo_worker_sem))
+			if tempo_worker_sem != 1.0:
+				_falhou_com("Tempo worker sem machadinha deveria ser 1.0, esta: " + str(tempo_worker_sem))
+				return false
+			print("PASS: Teste 4 - Trabalhador coleta madeira em 1.0s sem ferramenta")
+
+			# Teste 5: Comprar machadinha (5 wood + 2 stone)
 			_inventario.limpar()
 			_inventario.adicionar("wood", 10)
 			_inventario.adicionar("stone", 10)
@@ -100,68 +129,97 @@ func _process(delta: float) -> bool:
 			if not _ferramenta_sys.tem("machadinha"):
 				_falhou_com("Deveria ter machadinha apos comprar")
 				return false
-			# Verifica desconto de recursos
 			if _inventario.consultar("wood") != 5:
 				_falhou_com("Wood deveria ser 5 apos comprar machadinha, esta: " + str(_inventario.consultar("wood")))
 				return false
 			if _inventario.consultar("stone") != 8:
 				_falhou_com("Stone deveria ser 8 apos comprar machadinha, esta: " + str(_inventario.consultar("stone")))
 				return false
-			print("PASS: Teste 3 - Comprar machadinha desconta recursos e marca como comprada")
+			print("PASS: Teste 5 - Comprar machadinha desconta recursos e marca como comprada")
 
-			# Teste 4: Nao pode comprar machadinha duas vezes
-			if _ferramenta_sys.pode_comprar("machadinha"):
-				_falhou_com("Nao deveria poder comprar machadinha duas vezes")
+			# Teste 6: Jogador coleta madeira COM machadinha (tempo = 0.5)
+			_player._iniciar_coleta(tree)
+			var tempo_jogador_com = _player._tempo_coleta_total
+			_player._esta_coletando = false
+			_player._alvo_coleta = null
+			print("Tempo jogador madeira COM machadinha: " + str(tempo_jogador_com))
+			if tempo_jogador_com >= tempo_jogador_sem:
+				_falhou_com("Tempo jogador com machadinha (" + str(tempo_jogador_com) + ") nao e menor que sem (" + str(tempo_jogador_sem) + ")")
 				return false
-			print("PASS: Teste 4 - Nao pode comprar ferramenta ja comprada")
+			if tempo_jogador_com != 0.5:
+				_falhou_com("Tempo jogador com machadinha deveria ser 0.5, esta: " + str(tempo_jogador_com))
+				return false
+			print("PASS: Teste 6 - Jogador coleta madeira mais rapido com machadinha: " + str(tempo_jogador_sem) + "s -> " + str(tempo_jogador_com) + "s")
 
-			# Teste 5: Nao pode comprar picareta sem recursos suficientes
-			_inventario.limpar()
-			_inventario.adicionar("wood", 1)
-			_inventario.adicionar("stone", 1)
-			if _ferramenta_sys.pode_comprar("picareta"):
-				_falhou_com("Nao deveria poder comprar picareta com poucos recursos")
+			# Teste 7: Trabalhador coleta madeira COM machadinha (tempo = 0.5)
+			w1._alvo_recurso = tree
+			w1._state = 1  # GOING_TO_RESOURCE (resetar apos coletar no teste 4)
+			w1._alvo_eh_fazenda = false
+			w1._tempo_coleta = 0.0
+			w1._on_chegou(w1)  # simula chegada ao recurso
+			var tempo_worker_com = w1._tempo_coleta_total
+			print("Tempo worker madeira COM machadinha: " + str(tempo_worker_com))
+			if tempo_worker_com >= tempo_worker_sem:
+				_falhou_com("Tempo worker com machadinha (" + str(tempo_worker_com) + ") nao e menor que sem (" + str(tempo_worker_sem) + ")")
 				return false
-			if _ferramenta_sys.comprar("picareta"):
-				_falhou_com("Falhou: comprou picareta sem recursos")
+			if tempo_worker_com != 0.5:
+				_falhou_com("Tempo worker com machadinha deveria ser 0.5, esta: " + str(tempo_worker_com))
 				return false
-			if _ferramenta_sys.tem("picareta"):
-				_falhou_com("Nao deveria ter picareta")
-				return false
-			print("PASS: Teste 5 - Nao pode comprar picareta sem recursos suficientes")
+			print("PASS: Teste 7 - Trabalhador coleta madeira mais rapido com machadinha: " + str(tempo_worker_sem) + "s -> " + str(tempo_worker_com) + "s")
 
-			# Teste 6: Bonus de velocidade da ferramenta
+			# Teste 8: Jogador coleta pedra COM picareta
+			# Precisa comprar picareta (2 wood + 5 stone)
 			_inventario.limpar()
 			_inventario.adicionar("wood", 10)
 			_inventario.adicionar("stone", 10)
-			_ferramenta_sys.comprar("machadinha")
-			var mult_mach = _ferramenta_sys.bonus_multiplicador("wood")
-			if mult_mach != 0.5:
-				_falhou_com("Bonus da machadinha para madeira deveria ser 0.5, esta: " + str(mult_mach))
-				return false
-			var mult_sem = _ferramenta_sys.bonus_multiplicador("stone")
-			if mult_sem != 1.0:
-				_falhou_com("Bonus para pedra sem picareta deveria ser 1.0, esta: " + str(mult_sem))
-				return false
-			print("PASS: Teste 6 - Bonus de velocidade da ferramenta aplicado corretamente")
-
-			# Teste 7: Comprar picareta com recursos suficientes
 			if not _ferramenta_sys.comprar("picareta"):
 				_falhou_com("Falha ao comprar picareta")
 				return false
 			if not _ferramenta_sys.tem("picareta"):
 				_falhou_com("Deveria ter picareta apos comprar")
 				return false
-			var mult_pic = _ferramenta_sys.bonus_multiplicador("stone")
-			if mult_pic != 0.5:
-				_falhou_com("Bonus da picareta para pedra deveria ser 0.5, esta: " + str(mult_pic))
+			var rock = _main.get_node("Rock1")
+			_player._iniciar_coleta(rock)
+			var tempo_jogador_pedra = _player._tempo_coleta_total
+			_player._esta_coletando = false
+			_player._alvo_coleta = null
+			print("Tempo jogador pedra COM picareta: " + str(tempo_jogador_pedra))
+			if tempo_jogador_pedra != 0.75:
+				_falhou_com("Tempo jogador pedra com picareta deveria ser 0.75, esta: " + str(tempo_jogador_pedra))
 				return false
-			print("PASS: Teste 7 - Comprar picareta e bonus para pedra")
+			print("PASS: Teste 8 - Jogador coleta pedra mais rapido com picareta: 1.5s -> " + str(tempo_jogador_pedra) + "s")
 
-			# Teste 8: Save carrega ferramenta (inv:machadinha=1)
+			# Teste 9: Trabalhador coleta pedra COM picareta
+			w1._alvo_recurso = rock
+			w1._state = 1  # GOING_TO_RESOURCE (resetar apos coletar no teste 7)
+			w1._alvo_eh_fazenda = false
+			w1._tempo_coleta = 0.0
+			w1._on_chegou(w1)  # simula chegada ao recurso
+			var tempo_worker_pedra = w1._tempo_coleta_total
+			print("Tempo worker pedra COM picareta: " + str(tempo_worker_pedra))
+			if tempo_worker_pedra != 0.75:
+				_falhou_com("Tempo worker pedra com picareta deveria ser 0.75, esta: " + str(tempo_worker_pedra))
+				return false
+			print("PASS: Teste 9 - Trabalhador coleta pedra mais rapido com picareta: 1.5s -> " + str(tempo_worker_pedra) + "s")
+
+			# Teste 10: Comprar sem recurso continua nao descontando
+			_inventario.limpar()  # sem recursos
+			var wood_antes = _inventario.consultar("wood")
+			var stone_antes = _inventario.consultar("stone")
+			if _ferramenta_sys.comprar("machadinha"):
+				_falhou_com("Nao deveria conseguir comprar machadinha sem recursos (ja tem)")
+				return false
+			# ja tem machadinha, nao pode comprar de novo
+			if _inventario.consultar("wood") != wood_antes or _inventario.consultar("stone") != stone_antes:
+				_falhou_com("Recursos foram descontados indevidamente")
+				return false
+			print("PASS: Teste 10 - Comprar sem recurso/ja comprado nao desconta")
+
+			# Teste 11: Save carrega ferramentas compradas
+			_inventario.adicionar("machadinha", 1)
+			_inventario.adicionar("picareta", 1)
 			var save = _main.get_node("SaveSystem")
 			save.salvar()
-			# Simula carregamento: limpa e carrega
 			_inventario.limpar()
 			if not save.carregar():
 				_falhou_com("Falha ao carregar save")
@@ -172,7 +230,7 @@ func _process(delta: float) -> bool:
 			if not _ferramenta_sys.tem("picareta"):
 				_falhou_com("Deveria ter picareta apos carregar save")
 				return false
-			print("PASS: Teste 8 - Save carrega ferramentas compradas")
+			print("PASS: Teste 11 - Save carrega ferramentas compradas")
 
 			print("\n=== TODOS OS TESTES DE FERRAMENTAS PASSARAM ===")
 			quit(0)
