@@ -162,12 +162,24 @@ func _process(delta: float) -> bool:
 			# Producao automatica acelerada pelos dados
 			_construcao.building_definitions["serraria"].producao_intervalo = 0.5
 			_construcao.building_definitions["pedreira"].producao_intervalo = 0.5
+			# Producao respeita a mochila de 5 slots: libera espaco pra Tabua.
+			while not _inv.pode_pegar("tabua"):
+				var liberou = false
+				for tipo in _inv.tipos_na_mochila():
+					if tipo not in ["wood", "stone"]:
+						_inv.jogar_fora(str(tipo), _inv.consultar(str(tipo)), _player.global_position)
+						liberou = true
+						break
+				if not liberou:
+					break
 			_tabua_antes = _inv.consultar("tabua")
 			_pedra_antes = _inv.consultar("stone")
 			_stage = 6
 			_timer = 0.0
 		6:
-			if _timer < 1.6:
+			# Producao dropa no chao: fica perto da Serraria pra auto-coleta.
+			_player.global_position = Vector2(320, 568)
+			if _timer < 2.2:
 				return false
 			if _inv.consultar("tabua") <= _tabua_antes:
 				_falha("Serraria nao serrou Tabua sozinha")
@@ -207,6 +219,13 @@ func _process(delta: float) -> bool:
 			return false
 		8:
 			if not is_instance_valid(_inimigo) or _inimigo.is_queued_for_deletion():
+				# Drop cai no chao: anda ate ele pra auto-coleta pegar.
+				if (_inv.consultar("ferro") <= _drop_antes["ferro"] or _inv.consultar("essencia") <= _drop_antes["essencia"]) and _timer < 6.0:
+					for item in get_nodes_in_group("itens_chao"):
+						if item.get("item_id") in ["ferro", "essencia"]:
+							_player.global_position = item.global_position
+							break
+					return false
 				if _inv.consultar("ferro") <= _drop_antes["ferro"] or _inv.consultar("essencia") <= _drop_antes["essencia"]:
 					_falha("Inimigo morreu sem dropar Ferro/Essencia")
 					return false
@@ -414,6 +433,15 @@ func _process(delta: float) -> bool:
 				print("PASS: Teste 20 - Sentinela Corrompido guardando o Bosque do Cristal surgiu")
 				chefe.vida = 15
 				chefe.global_position = _player.global_position + Vector2(80, 0)
+				while not _inv.pode_pegar("cristal"):
+					var liberou = false
+					for tipo in _inv.tipos_na_mochila():
+						if tipo != "essencia":
+							_inv.jogar_fora(str(tipo), _inv.consultar(str(tipo)), _player.global_position)
+							liberou = true
+							break
+					if not liberou:
+						break
 				_drop_antes = {"cristal": _inv.consultar("cristal")}
 				_inimigo = chefe
 				_stage = 19
@@ -424,6 +452,22 @@ func _process(delta: float) -> bool:
 			return false
 		19:
 			if not is_instance_valid(_inimigo) or _inimigo.is_queued_for_deletion():
+				if _inv.consultar("cristal") <= _drop_antes["cristal"] and float(_main.get_meta("espera_drop", 0.0)) < 6.0:
+					_main.set_meta("espera_drop", float(_main.get_meta("espera_drop", 0.0)) + delta)
+					while not _inv.pode_pegar("cristal"):
+						var liberou2 = false
+						for tipo in _inv.tipos_na_mochila():
+							if tipo != "cristal":
+								_inv.jogar_fora(str(tipo), _inv.consultar(str(tipo)), _player.global_position + Vector2(90, 90))
+								liberou2 = true
+								break
+						if not liberou2:
+							break
+					for item in get_nodes_in_group("itens_chao"):
+						if item.get("item_id") == "cristal":
+							_player.global_position = item.global_position
+							break
+					return false
 				if _inv.consultar("cristal") <= _drop_antes["cristal"]:
 					_falha("Chefe morreu sem dropar Cristal")
 					return false

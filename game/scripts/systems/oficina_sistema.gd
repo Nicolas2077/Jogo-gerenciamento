@@ -161,6 +161,63 @@ func montar_guardiao() -> Node2D:
 func montar_robo() -> Node2D:  # nome interno antigo
 	return montar_guardiao()
 
+func custo_lutador() -> Dictionary:
+	var custo = custo_guardiao()
+	custo["ferro"] = int(custo.get("ferro", 0)) + 2
+	custo["essencia"] = int(custo.get("essencia", 0)) + 3
+	return custo
+
+func montar_lutador() -> Node2D:
+	var main = get_parent()
+	if not tem_oficina() or not IlhaSystemScript.tem_ponte(main):
+		emit_signal("aviso_exibido", "Guardiao Lutador exige o Atelie e a Ponte de Raizes!")
+		return null
+	var construcao = main.get_node_or_null("ConstrucaoSystem") if main else null
+	if construcao and guardioes().size() >= construcao.limite_guardioes:
+		emit_signal("aviso_exibido", "Limite de Guardioes atingido! Construa um Ninho dos Guardioes.")
+		return null
+	var custo = custo_lutador()
+	if not _tem(custo):
+		emit_signal("aviso_exibido", "Faltam recursos para montar o Guardiao Lutador")
+		return null
+	_pagar(custo)
+	var def = load("res://scripts/data/robo.tres")
+	var lutador = preload("res://scripts/core/worker.gd").new()
+	lutador.name = "Lutador" + str(guardioes().size() + 1)
+	lutador.set("eh_robo", true)
+	lutador.set("eh_lutador", true)
+	lutador.set("worker_color", Color(0.5, 0.36, 0.22, 1.0))
+	lutador.set("speed", def.velocidade)
+	lutador.set("vida_maxima", def.vida_maxima + 40)
+	lutador.set("vida", def.vida_maxima + 40)
+	var pos = Vector2(700, 420)
+	for c in main.get_children():
+		if (c.get("building_id") != null) and c.building_id == "oficina":
+			pos = c.global_position + Vector2(80, 40)
+			break
+	lutador.global_position = pos
+	main.add_child(lutador)
+	lutador.definir_ordem("lutar_proteger")
+	if _inventario:
+		_inventario.adicionar("robo_montado", 1)
+	emit_signal("aviso_exibido", "Guardiao Lutador montado! Clique nele ou chegue perto e aperte E para trocar o modo.")
+	return lutador
+
+func transformar_lutador(guardiao) -> bool:
+	if not is_instance_valid(guardiao) or guardiao.eh_lutador:
+		return false
+	var custo = {"ferro": 2, "essencia": 3}
+	if not _tem(custo):
+		emit_signal("aviso_exibido", "Faltam 2 Ferro e 3 Essencia para armar o Guardiao Lutador")
+		return false
+	_pagar(custo)
+	guardiao.eh_lutador = true
+	guardiao.vida_maxima += 40
+	guardiao.vida += 40
+	guardiao.definir_ordem("lutar_proteger")
+	emit_signal("aviso_exibido", guardiao.name + " agora e Guardiao Lutador (Proteger a clareira)!")
+	return true
+
 func zerar() -> void:
 	_fila.clear()
 	_timer = 0.0

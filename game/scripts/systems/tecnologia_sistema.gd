@@ -18,7 +18,7 @@ func _init() -> void:
 func _ready() -> void:
 	_inventario = get_node_or_null("/root/Main/InventarioSystem")
 func _carregar_definicoes() -> void:
-	for nome_tec in ["coleta", "defesa", "agricultura", "herbalismo", "metalurgia", "pesca_avancada", "guardioes_leves", "fogueira_viva", "cartografia"]:
+	for nome_tec in ["coleta", "defesa", "agricultura", "herbalismo", "metalurgia", "pesca_avancada", "guardioes_leves", "fogueira_viva", "cartografia", "logistica_viva", "trato_criaturas", "guarda_floresta"]:
 		var def = load("res://scripts/data/tec_" + nome_tec + ".tres")
 		if def:
 			definicoes[def.id] = def
@@ -89,3 +89,20 @@ func progresso_item() -> Dictionary:
 	if _pesquisando_id == "":
 		return {}
 	return {"item": "tec_" + _pesquisando_id, "fracao": clampf(_timer_pesquisa / TEMPO_PESQUISA, 0.0, 1.0)}
+
+## Bonus numerico claro do saber, para o painel mostrar numero.
+func bonus_texto(tec_id: String) -> String:
+	match tec_id:
+		"coleta_eficiente": return "Guardioes +40% de velocidade"
+		"defesa": return "Espada de Espinho +15 de dano"
+		"agricultura": return "Horta +40% de velocidade de crescimento"
+		"herbalismo": return "Pocoes e sopas +50% de efeito"
+		"metalurgia": return "Forja e Forno 2x mais rapidos"
+		"pesca_avancada": return "Pesca gera 2 Comida em vez de 1"
+		"guardioes_leves": return "Guardioes +20% de velocidade"
+		"fogueira_viva": return "Cada queima manual rende +1 Essencia"
+		"cartografia": return "Folego drena 20% mais devagar; mochila +2 slots"
+		"logistica_viva": return "Desbloqueia o Tronco Flutuante; tronco 170 -> 260 de velocidade (+53%)"
+		"trato_criaturas": return "Fome das criaturas 50% mais devagar; 2 Adubos por refeicao"
+		"guarda_floresta": return "Guardiao Lutador +50% de dano; reparo com metade da Essencia"
+	return ""

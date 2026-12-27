@@ -87,27 +87,29 @@ func _draw() -> void:
 		# Draw text
 		draw_string(default_font, pos, text,
 			HORIZONTAL_ALIGNMENT_CENTER, -1, 16, color)
+		for k in range(5):
+			var ang = k * TAU / 5.0 + effect.timer * 4.0
+			var sp = Vector2(0, -14) + Vector2.from_angle(ang) * (10.0 + effect.timer * 22.0)
+			draw_circle(sp, 2.4, Color(0.55, 1.0, 0.85, effect.alpha))
 
 func _draw_tree() -> void:
-	draw_circle(Vector2(0, 24), 16, Color(0, 0, 0, 0.25))
-	# Sway offset
+	draw_circle(Vector2(2, 26), 19, Color(0, 0, 0, 0.28))
 	var sway_x = sin(_sway_amount) * 2.0
-
-	# Trunk (brown rectangle)
-	var trunk_color = Color(0.4, 0.25, 0.15, 1.0)
-	draw_rect(Rect2(-4 + sway_x, 4, 8, 24), trunk_color)
-
-	# Foliage layers (green circles/ellipses)
-	var foliage_color_1 = Color(0.15, 0.45, 0.15, 1.0)
-	var foliage_color_2 = Color(0.2, 0.55, 0.2, 1.0)
-	var foliage_color_3 = Color(0.25, 0.6, 0.25, 1.0)
-
-	# Bottom foliage layer
-	draw_circle(Vector2(0 + sway_x * 0.5, -8), 18, foliage_color_1)
-	# Middle layer
-	draw_circle(Vector2(0 + sway_x * 0.3, -20), 14, foliage_color_2)
-	# Top layer
-	draw_circle(Vector2(0 + sway_x * 0.1, -30), 10, foliage_color_3)
+	# Raizes e tronco com contorno escuro e brilho.
+	draw_line(Vector2(-2 + sway_x, 24), Vector2(-13, 30), Color(0.32, 0.2, 0.11, 1), 5.0)
+	draw_line(Vector2(2 + sway_x, 24), Vector2(13, 30), Color(0.32, 0.2, 0.11, 1), 5.0)
+	draw_rect(Rect2(-6 + sway_x, 2, 12, 27), Color(0.24, 0.15, 0.08, 1))
+	draw_rect(Rect2(-4 + sway_x, 4, 8, 25), Color(0.46, 0.3, 0.17, 1))
+	draw_rect(Rect2(-4 + sway_x, 4, 3, 25), Color(0.58, 0.4, 0.23, 1))
+	# Copa em camadas com contorno, luz no topo e frutinhas.
+	var camadas = [[Vector2(0, -6), 23.0, Color(0.13, 0.42, 0.16, 1)], [Vector2(-15, -14), 16.0, Color(0.16, 0.5, 0.19, 1)], [Vector2(15, -14), 16.0, Color(0.18, 0.54, 0.21, 1)], [Vector2(0, -26), 18.0, Color(0.22, 0.6, 0.24, 1)], [Vector2(-6, -34), 11.0, Color(0.3, 0.68, 0.28, 1)]]
+	for c in camadas:
+		draw_circle(c[0] + Vector2(sway_x * 0.4, 2), c[1] + 2.5, Color(0.08, 0.28, 0.11, 1))
+	for c in camadas:
+		draw_circle(c[0] + Vector2(sway_x * 0.4, 0), c[1], c[2])
+	for p in [Vector2(-12, -20), Vector2(9, -30), Vector2(14, -8), Vector2(-4, -12)]:
+		draw_circle(p + Vector2(sway_x * 0.4, 0), 3.2, Color(0.92, 0.3, 0.28, 1))
+		draw_circle(p + Vector2(sway_x * 0.4 - 1, -1), 1.2, Color(1, 0.75, 0.65, 1))
 
 func _draw_rock() -> void:
 	draw_circle(Vector2(0, 14), 18, Color(0, 0, 0, 0.25))
@@ -130,6 +132,12 @@ func _draw_rock() -> void:
 	# Darker shading lines for depth
 	draw_line(Vector2(-18, -18), Vector2(-10, 6), rock_color_dark, 2.0)
 	draw_line(Vector2(0, -22), Vector2(8, -4), rock_color_dark, 2.0)
+	draw_colored_polygon(PackedVector2Array([Vector2(-18, -18), Vector2(0, -22), Vector2(-4, -6), Vector2(-14, -2)]), Color(0.58, 0.58, 0.6, 1))
+	var contorno = points.duplicate()
+	contorno.append(points[0])
+	draw_polyline(contorno, Color(0.2, 0.2, 0.22, 1), 2.5)
+	draw_circle(Vector2(-12, 10), 5, Color(0.3, 0.55, 0.25, 0.9))
+	draw_circle(Vector2(13, 12), 4, Color(0.35, 0.6, 0.28, 0.9))
 
 func _draw_ferro() -> void:
 	# Veio de ferro: pedra escura com cristais laranja brilhando.

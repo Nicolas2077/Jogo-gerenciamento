@@ -20,7 +20,13 @@ func _draw() -> void:
 		for lado in [-1, 1]:
 			for i in range(3):
 				draw_line(Vector2(14 * lado, -4 + i * 7), Vector2(30 * lado, -12 + i * 12), cor_corpo.darkened(0.3), 3.5)
+	# Fumaca subindo do corpo
+	var t = Time.get_ticks_msec() / 300.0
+	for i in range(3):
+		var fase = fmod(t + i * 0.7, 2.1) / 2.1
+		draw_circle(Vector2(sin(t + i * 2.0) * 8.0, -16 - fase * 18.0), 4.0 + fase * 5.0, Color(cor_corpo, 0.35 * (1.0 - fase)))
 	draw_circle(Vector2(0, 0), 20, cor_corpo)
+	draw_arc(Vector2(0, 0), 20, 0, TAU, 28, Color(0.08, 0.05, 0.14, 1), 2.5)
 	draw_circle(Vector2(-7, -7), 7, cor_corpo.lightened(0.35))
 	if tipo == "cogumelo_ambulante":
 		draw_arc(Vector2(0, -10), 20, PI, TAU, 16, Color(0.85, 0.45, 0.35, 1), 12.0)

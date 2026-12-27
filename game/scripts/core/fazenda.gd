@@ -37,6 +37,18 @@ func _process(delta: float) -> void:
             _atualizar_visual()
 
 ## Colhe a fazenda se estiver pronta. Retorna quantidade de comida produzida.
+## Adubo da Floresta (criaturas produzem): acelera o crescimento.
+func aplicar_adubo() -> bool:
+    if _estagio >= ESTAGIO_PRONTO:
+        return false
+    _timer_crescimento += tempo_crescimento * 0.75
+    var main_adubo = get_tree().get_root().find_child("Main", true, false)
+    if main_adubo:
+        var inv_adubo = main_adubo.get_node_or_null("InventarioSystem")
+        if inv_adubo:
+            inv_adubo.adicionar("adubo_aplicado", 1)
+    return true
+
 func colher() -> int:
     if _estagio == ESTAGIO_PRONTO:
         _estagio = 0
@@ -55,6 +67,9 @@ func colher() -> int:
             var hab = main.get_node_or_null("HabilidadesSystem")
             if hab and hab.tem("raiz2b"):
                 qtd *= 2
+            var inv_colheita = main.get_node_or_null("InventarioSystem")
+            if inv_colheita:
+                inv_colheita.adicionar("comida_colhida", qtd)
         return qtd
     return 0
 

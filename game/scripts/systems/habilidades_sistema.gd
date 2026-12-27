@@ -82,3 +82,20 @@ func _aplicar_efeitos() -> void:
 		if player.vida_maxima != nova_vida_max:
 			player.vida += nova_vida_max - player.vida_maxima
 			player.vida_maxima = nova_vida_max
+
+## Bonus numerico claro de cada no da Arvore do Espirito.
+func bonus_texto(id_hab: String) -> String:
+	match id_hab:
+		"raiz1": return "Guardioes +20% de velocidade; mochila +2 slots"
+		"raiz2a": return "Guardioes bebem Essencia com intervalo 2x maior"
+		"raiz2b": return "Colheita da Horta 2x Comida"
+		"raiz3": return "Raio de Folego da base 2x maior"
+		"chama1": return "Golpes do Espirito +10 de dano"
+		"chama2a": return "Vida maxima +50 (100 -> 150)"
+		"chama2b": return "Golpe espalha 50% do dano em sombras a ate 100px"
+		"chama3": return "Sombra derrotada dropa +2 Essencia"
+		"vento1": return "Folego maximo +50"
+		"vento2a": return "Espirito +25% de velocidade"
+		"vento2b": return "Pesca em 0.5s em vez de 3s"
+		"vento3": return "Folego drena 50% mais devagar longe da base"
+	return ""

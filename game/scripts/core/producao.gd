@@ -57,17 +57,26 @@ func produzir_ciclo() -> String:
 	if not _def or not _inventario or _def.producao_id == "":
 		return ""
 	if _def.consome_id != "" and _def.consome_qtd > 0:
-		if _inventario.consultar(_def.consome_id) >= _def.consome_qtd:
-			_inventario.remover(_def.consome_id, _def.consome_qtd)
-			_inventario.adicionar_automatico(_def.producao_id, _def.producao_qtd)
+		var no_estoque = int(estoque.get(_def.consome_id, 0))
+		if _inventario.consultar(_def.consome_id) + no_estoque >= _def.consome_qtd:
+			var falta = _def.consome_qtd
+			var usa_estoque = mini(no_estoque, falta)
+			if usa_estoque > 0:
+				estoque[_def.consome_id] = no_estoque - usa_estoque
+				if int(estoque[_def.consome_id]) <= 0:
+					estoque.erase(_def.consome_id)
+				falta -= usa_estoque
+			if falta > 0:
+				_inventario.remover(_def.consome_id, falta)
+			_inventario.dropar_no_chao(_def.producao_id, _def.producao_qtd, global_position + Vector2(0, 56))
 			if building_id == "altar_chama":
 				_ganhar_folego(20.0)
 			return _def.producao_id
 		if _def.producao_alternativa_id != "":
-			_inventario.adicionar_automatico(_def.producao_alternativa_id, _def.producao_qtd)
+			_inventario.dropar_no_chao(_def.producao_alternativa_id, _def.producao_qtd, global_position + Vector2(0, 56))
 			return _def.producao_alternativa_id
 		return ""
-	_inventario.adicionar_automatico(_def.producao_id, _def.producao_qtd)
+	_inventario.dropar_no_chao(_def.producao_id, _def.producao_qtd, global_position + Vector2(0, 56))
 	return _def.producao_id
 
 ## Queima Comida e libera Essencia (+Folego). SO manual, pela
@@ -79,9 +88,14 @@ func converter_comida(manual: bool) -> int:
 		return 0
 	if not _def or not _inventario or _def.conversao_comida_qtd <= 0:
 		return 0
-	if _inventario.consultar("comida") < _def.conversao_comida_qtd:
+	if _inventario.consultar("comida") + estoque_comida < _def.conversao_comida_qtd:
 		return 0
-	_inventario.remover("comida", _def.conversao_comida_qtd)
+	var falta_queima = _def.conversao_comida_qtd
+	var usa_estoque_queima = mini(estoque_comida, falta_queima)
+	estoque_comida -= usa_estoque_queima
+	falta_queima -= usa_estoque_queima
+	if falta_queima > 0:
+		_inventario.remover("comida", falta_queima)
 	var essencia = _def.conversao_essencia_qtd
 	var main = get_tree().get_root().find_child("Main", true, false)
 	var tec = main.get_node_or_null("TecnologiaSystem") if main else null
@@ -114,7 +128,7 @@ func progresso_item() -> Dictionary:
 		return {"item": "essencia", "fracao": clampf(1.0 - _queima_visual / 1.2, 0.0, 1.0)}
 	if _def.producao_id != "":
 		var item = _def.producao_id
-		if _def.consome_id != "" and _def.consome_qtd > 0 and _inventario.consultar(_def.consome_id) < _def.consome_qtd:
+		if _def.consome_id != "" and _def.consome_qtd > 0 and _inventario.consultar(_def.consome_id) + int(estoque.get(_def.consome_id, 0)) < _def.consome_qtd:
 			if _def.producao_alternativa_id == "":
 				return {}
 			item = _def.producao_alternativa_id

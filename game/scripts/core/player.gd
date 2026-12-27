@@ -1,6 +1,7 @@
 extends CharacterBody2D
 class_name Player
 const IlhaSystemScript = preload("res://scripts/systems/ilha_sistema.gd")
+const MaquinaEstados = preload("res://scripts/systems/maquina_estados.gd")
 
 @export var speed: float = 300.0
 
@@ -23,6 +24,8 @@ var _alvo_coleta = null
 var _esta_coletando: bool = false
 var _tempo_coleta: float = 0.0
 var _tempo_coleta_total: float = 0.0
+var maquina = MaquinaEstados.new("parado")
+var _timer_caido: float = 0.0
 var _tempo_interagir: float = 0.0
 var _interagir_segurado_disparou: bool = false
 
@@ -31,6 +34,12 @@ func progresso_coleta() -> Dictionary:
 	if not _esta_coletando or not is_instance_valid(_alvo_coleta) or _tempo_coleta_total <= 0.0:
 		return {}
 	return {"item": str(_alvo_coleta.get("resource_id")), "fracao": clampf(_tempo_coleta / _tempo_coleta_total, 0.0, 1.0), "alvo": _alvo_coleta}
+
+func estado_atual() -> String:
+	return maquina.atual
+
+func definir_estado(novo_estado: String) -> bool:
+	return maquina.definir(novo_estado)
 
 func _ready() -> void:
 	_movement_system = get_node_or_null("/root/Main/MovementSystem")
@@ -65,11 +74,12 @@ func get_speed() -> float:
 		return resultado * _espirito.multiplicador_lento
 	return resultado
 
-func receber_dano(qtd: int) -> void:
+func receber_dano(qtd: int, _atacante = null) -> void:
 	var equipamentos = get_node_or_null("/root/Main/EquipamentosSystem")
 	var defesa = equipamentos.defesa_total() if equipamentos else 0
 	vida -= maxi(1, qtd - defesa)
 	if vida <= 0:
+		definir_estado("caido")
 		# A chama apaga e reacende na base: renasce sem perder o save.
 		vida = vida_maxima
 		if _espirito:
@@ -292,7 +302,8 @@ func _tentar_golpe() -> void:
 		if _hab("chama1"):
 			dano_golpe += 10
 		var alvo_golpe = _alvo_ataque
-		alvo_golpe.receber_dano(dano_golpe)
+		definir_estado("atacando")
+		alvo_golpe.receber_dano(dano_golpe, self)
 		if (arma and arma.id == "cajado") or (_hab("chama2b") and is_instance_valid(alvo_golpe)):
 			for outro in get_tree().get_nodes_in_group("inimigos"):
 				if outro != alvo_golpe and is_instance_valid(outro) and outro.global_position.distance_to(alvo_golpe.global_position) <= 100.0:
@@ -447,7 +458,9 @@ func _acao_controle(delta: float = 0.0) -> void:
 				equipamentos.equipar(armas[(atual + 1) % armas.size()])
 
 func _physics_process(delta: float) -> void:
+	maquina.avancar(delta)
 	_acao_controle(delta)
+	_atualizar_estado()
 	_atualizar_folego(delta)
 	if _pescando:
 		_timer_pesca += delta
@@ -506,3 +519,34 @@ func _finalizar_coleta() -> void:
 	else:
 		_tempo_coleta = 0.0
 		_iniciar_coleta(_alvo_coleta)
+
+
+func _atualizar_estado() -> void:
+	var dialogo = get_node_or_null("/root/Main/DialogoSystem")
+	if dialogo and dialogo.aberto():
+		definir_estado("esperando")
+		return
+	var construcao = get_node_or_null("/root/Main/ConstrucaoSystem")
+	if construcao and construcao.modo_construcao_ativo != "":
+		definir_estado("construindo")
+		return
+	if _esta_coletando:
+		definir_estado("coletando")
+		return
+	if is_instance_valid(_alvo_ataque):
+		definir_estado("atacando" if global_position.distance_to(_alvo_ataque.global_position) <= 140.0 else "perseguindo")
+		return
+	if _pescando:
+		definir_estado("esperando")
+		return
+	if velocity.length() > 8.0:
+		var sombra_perto = false
+		for inimigo in get_tree().get_nodes_in_group("inimigos"):
+			if is_instance_valid(inimigo) and global_position.distance_to(inimigo.global_position) < 190.0:
+				sombra_perto = true
+		if sombra_perto and (vida <= vida_maxima / 3 or folego <= 5.0):
+			definir_estado("fugindo")
+		else:
+			definir_estado("movendo")
+	else:
+		definir_estado("parado")

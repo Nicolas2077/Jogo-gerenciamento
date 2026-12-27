@@ -167,15 +167,26 @@ func _initialize() -> void:
 		falhas += 1
 	else:
 		print("PASS: barra mostra ", rotulo_auto.text)
-	# Ampliar: Celeiro +2 slots libera pegar o item novo
+	# Celeiro e armazenamento da vila: NAO amplia a mochila (slots so
+	# por upgrade de mochila). Libera slot jogando fora um tipo e pega.
 	var def_dep = _construcao.building_definitions["deposito"]
 	var celeiro = _construcao.criar_no_construcao(def_dep, Vector2(896, 512))
 	_cena.add_child(celeiro)
-	if inv.slots_mochila() != slots + 2 or not inv.pegar("perola", 1):
-		print("FAIL: Celeiro nao ampliou a mochila: ", inv.slots_mochila())
+	var slots_com_celeiro = inv.slots_mochila()
+	while not inv.pode_pegar("perola"):
+		var liberou = false
+		for tipo in inv.tipos_na_mochila():
+			if tipo != "wood":
+				inv.jogar_fora(str(tipo), inv.consultar(str(tipo)), player.global_position)
+				liberou = true
+				break
+		if not liberou:
+			break
+	if slots_com_celeiro != slots or not inv.pegar("perola", 1):
+		print("FAIL: Celeiro ampliou a mochila ou Perola nao entrou: ", slots_com_celeiro)
 		falhas += 1
 	else:
-		print("PASS: Celeiro ampliou mochila para ", inv.slots_mochila(), " slots e Perola entrou")
+		print("PASS: Celeiro nao amplia mochila (", slots, " slots); liberando espaco, Perola entrou")
 	# Save guarda a mochila sem duplicar
 	var tipos_antes = inv.tipos_na_mochila().size()
 	var perola_antes = inv.consultar("perola")
@@ -203,11 +214,17 @@ func _initialize() -> void:
 	for tipo in inv.tipos_na_mochila():
 		if inv.tipos_no_celeiro().size() < inv.slots_celeiro():
 			inv.guardar_no_celeiro(str(tipo), 1)
-	inv.adicionar("ambar", 2)
+	# Enche o Celeiro com tipos novos ate o limite de slots dele.
+	for tipo_novo in ["ambar", "argila", "carvao", "fibra", "mel", "osso", "resina", "sal"]:
+		if inv.tipos_no_celeiro().size() >= inv.slots_celeiro():
+			break
+		inv.adicionar(tipo_novo, 2)
+		inv.guardar_no_celeiro(tipo_novo, 1)
+	inv.adicionar("ouro", 2)
 	if inv.tipos_no_celeiro().size() != inv.slots_celeiro():
 		print("FAIL: Celeiro nao encheu: ", inv.tipos_no_celeiro().size(), "/", inv.slots_celeiro())
 		falhas += 1
-	elif inv.guardar_no_celeiro("ambar", 1) or inv.consultar("ambar") != 2:
+	elif inv.guardar_no_celeiro("ouro", 1) or inv.consultar("ouro") != 2:
 		print("FAIL: Celeiro cheio aceitou tipo novo")
 		falhas += 1
 	else:
