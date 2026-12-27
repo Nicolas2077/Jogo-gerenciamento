@@ -105,47 +105,65 @@ func _process(delta: float) -> bool:
 			quit(1)
 		print("PASS: Teste 4 - Save nao encontrado nao quebra o jogo")
 
-		# Teste 5: Casa + 3 trabalhadores no save voltam certos
-		# (limite 3, nao 4; trabalhador carregado visivel, com colisao)
+		# Teste 5: save ANTIGO (com outro tipo de worker) carrega como
+		# Guardioes, sem duplicar: Ninho + 3 workers = limite 3, 3 Guardioes.
 		var f5 = FileAccess.open("user://save.txt", FileAccess.WRITE)
-		f5.store_string("version=1\ninv:wood=10\nbuild:casa=500,500\nworker=580,360\nworker=700,360\nworker=560,500\nplayer=100,200")
+		f5.store_string("version=1\ninv:wood=10\nbuild:casa=500,500\nworker=580,360,humano,coletar,2;0;0;0;\nworker=700,360,humano,guardar,0;0;3;0;\nworker=560,500,robo,defender,0;0;0;1;\nplayer=100,200")
 		f5.close()
 		if not _save.carregar():
-			push_error("FAIL: carregar com casa/trabalhadores retornou falso")
+			push_error("FAIL: carregar save antigo retornou falso")
 			quit(1)
-		if _construcao.limite_trabalhadores != 3:
-			push_error("FAIL: limite apos carregar 1 casa = " + str(_construcao.limite_trabalhadores) + " (esperado 3)")
+		if _construcao.limite_guardioes != 3:
+			push_error("FAIL: limite apos carregar 1 Ninho = " + str(_construcao.limite_guardioes) + " (esperado 3)")
 			quit(1)
-		if get_nodes_in_group("workers").size() != 3 or _construcao.trabalhadores_atual != 3:
-			push_error("FAIL: trabalhadores apos carregar = " + str(get_nodes_in_group("workers").size()) + " atual=" + str(_construcao.trabalhadores_atual))
+		var guardioes = get_nodes_in_group("workers").filter(func(w): return not w.is_queued_for_deletion())
+		if guardioes.size() != 3 or _construcao.guardioes_atual() != 3:
+			push_error("FAIL: Guardioes apos carregar save antigo = " + str(guardioes.size()))
 			quit(1)
-		for w in get_nodes_in_group("workers"):
-			if not w.get_node_or_null("CharacterVisual") or not w.get_node_or_null("CollisionShape2D"):
-				push_error("FAIL: trabalhador carregado invisivel/sem colisao: " + w.name)
+		for w in guardioes:
+			if not w.eh_robo or not w.get_node_or_null("CharacterVisual") or not w.get_node_or_null("CollisionShape2D"):
+				push_error("FAIL: Guardiao carregado invisivel/sem colisao: " + w.name)
 				quit(1)
-		print("PASS: Teste 5 - Casa e trabalhadores carregam (limite 3/3, visiveis)")
+		print("PASS: Teste 5 - Save antigo vira Guardioes sem duplicar (limite 3/3, visiveis)")
 
-		# Teste 6: novo_jogo apaga o save e volta aos 2 trabalhadores iniciais
+		# Teste 5b: carregar de novo nao duplica Guardioes nem limite.
+		if not _save.carregar():
+			push_error("FAIL: segundo carregar retornou falso")
+			quit(1)
+		_test_stage = 5
+		_aguardando_frame = true
+		return false
+
+	elif _test_stage == 5:
+		var guardioes2 = get_nodes_in_group("workers").filter(func(w): return not w.is_queued_for_deletion())
+		if guardioes2.size() != 3 or _construcao.limite_guardioes != 3:
+			push_error("FAIL: reabrir duplicou Guardioes/limite: " + str(guardioes2.size()) + "/" + str(_construcao.limite_guardioes))
+			quit(1)
+		print("PASS: Teste 5b - Reabrir nao duplica Guardioes nem limite")
+
+		# Teste 6: novo_jogo apaga o save e volta a ZERO Guardioes
+		# (comeco so com o Espirito).
 		_save.novo_jogo()
 		if FileAccess.file_exists("user://save.txt"):
 			push_error("FAIL: novo_jogo nao apagou o save")
 			quit(1)
-		if _construcao.limite_trabalhadores != 2 or _construcao.trabalhadores_atual != 2:
-			push_error("FAIL: novo_jogo limite/atual = " + str(_construcao.limite_trabalhadores) + "/" + str(_construcao.trabalhadores_atual))
+		if _construcao.limite_guardioes != 2 or _construcao.guardioes_atual() != 0:
+			push_error("FAIL: novo_jogo limite/guardioes = " + str(_construcao.limite_guardioes) + "/" + str(_construcao.guardioes_atual()))
 			quit(1)
 		_test_stage = 2
 		_aguardando_frame = true
 		return false
 
 	elif _test_stage == 2:
-		if get_nodes_in_group("workers").size() != 2:
-			push_error("FAIL: novo_jogo deixou " + str(get_nodes_in_group("workers").size()) + " trabalhadores (esperado 2)")
+		var restantes = get_nodes_in_group("workers").filter(func(w): return not w.is_queued_for_deletion())
+		if restantes.size() != 0:
+			push_error("FAIL: novo_jogo deixou " + str(restantes.size()) + " Guardioes (esperado 0)")
 			quit(1)
-		print("PASS: Teste 6 - Novo jogo apaga save e volta a 2 trabalhadores")
+		print("PASS: Teste 6 - Novo jogo apaga save e volta a zero Guardioes")
 
 		# Teste 7: reabrir o jogo (cena principal de verdade) carrega o save sozinho
 		var f7 = FileAccess.open("user://save.txt", FileAccess.WRITE)
-		f7.store_string("version=1\ninv:wood=7\ninv:stone=2\nworker=580,360\nworker=700,360\nplayer=100,200")
+		f7.store_string("version=1\ninv:wood=7\ninv:stone=2\nworker=580,360,humano,coletar,0;0;0;0;\nworker=700,360,humano,coletar,0;0;0;0;\nplayer=100,200")
 		f7.close()
 		# Remove a cena instanciada à mão: no jogo real só existe uma Main.
 		_main.queue_free()
@@ -173,7 +191,12 @@ func _process(delta: float) -> bool:
 			push_error("FAIL: reabrir nao carregou o save: wood=" + str(inv_novo.consultar("wood")))
 			quit(1)
 			return true
-		print("PASS: Teste 7 - Reabrir o jogo carrega o save automaticamente")
+		var guardioes_reabrir = get_nodes_in_group("workers").filter(func(w): return not w.is_queued_for_deletion() and w.eh_robo)
+		if guardioes_reabrir.size() != 2:
+			push_error("FAIL: reabrir save antigo deveria dar 2 Guardioes: " + str(guardioes_reabrir.size()))
+			quit(1)
+			return true
+		print("PASS: Teste 7 - Reabrir carrega o save e workers antigos viram Guardioes")
 		var d7 = DirAccess.open("user://")
 		if d7:
 			d7.remove("save.txt")

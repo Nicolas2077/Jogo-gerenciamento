@@ -3,9 +3,9 @@
 @tool
 extends SceneTree
 
-var _inventario: InventarioSystem
+var _inventario
 var _ferramenta_sys = null
-var _construcao_sys: ConstrucaoSystem
+var _construcao_sys
 var _main: Node
 var _player: Node
 var _test_stage: int = 0
@@ -61,7 +61,7 @@ func _process(delta: float) -> bool:
 				_falhou_com("Picareta nao esta nas definicoes")
 				return false
 			var mach = _ferramenta_sys.definicoes["machadinha"]
-			if mach.nome != "Machadinha":
+			if mach.nome != "Machadinha de Pedra":
 				_falhou_com("Nome da machadinha eh: " + mach.nome)
 				return false
 			if mach.tipo_recurso_afetado != "wood":
@@ -102,8 +102,11 @@ func _process(delta: float) -> bool:
 				return false
 			print("PASS: Teste 3 - Jogador coleta madeira em 1.0s sem ferramenta")
 
-			# Teste 4: Trabalhador coleta madeira SEM machadinha (tempo base = 1.0)
-			var w1 = _main.get_node("Worker1")
+			# Teste 4: Guardiao coleta madeira SEM machadinha (tempo base = 1.0)
+			var w1 = preload("res://scripts/core/worker.gd").new()
+			w1.name = "GuardiaoTeste"
+			w1.global_position = Vector2(580, 360)
+			_main.add_child(w1)
 			w1._alvo_recurso = tree
 			w1._state = 1  # GOING_TO_RESOURCE
 			w1._alvo_eh_fazenda = false
@@ -114,7 +117,7 @@ func _process(delta: float) -> bool:
 			if tempo_worker_sem != 1.0:
 				_falhou_com("Tempo worker sem machadinha deveria ser 1.0, esta: " + str(tempo_worker_sem))
 				return false
-			print("PASS: Teste 4 - Trabalhador coleta madeira em 1.0s sem ferramenta")
+			print("PASS: Teste 4 - Guardiao coleta madeira em 1.0s sem ferramenta")
 
 			# Teste 5: Comprar machadinha (5 wood + 2 stone)
 			_inventario.limpar()

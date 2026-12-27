@@ -1,13 +1,14 @@
 extends StaticBody2D
 class_name ResourceNode
+const IlhaSystemScript = preload("res://scripts/systems/ilha_sistema.gd")
 
 @export var resource_id: String = "wood"
 @export var quantidade_restante: int = 10
-@export var definition: ResourceDefinition
+@export var definition: Resource
 
-signal esgotado(node: ResourceNode)
+signal esgotado(node)
 signal coletado(qtd: int, resource_name: String)
-signal renasceu(node: ResourceNode)
+signal renasceu(node)
 
 var _timer_regen: float = 0.0
 var _esta_esgotado: bool = false
@@ -19,6 +20,12 @@ func _ready() -> void:
 			definition = load("res://scripts/data/wood.tres")
 		elif resource_id == "stone":
 			definition = load("res://scripts/data/stone.tres")
+		elif resource_id == "ferro":
+			definition = load("res://scripts/data/ferro.tres")
+		elif resource_id == "cristal":
+			definition = load("res://scripts/data/cristal.tres")
+		else:
+			definition = load("res://scripts/data/" + resource_id + ".tres")
 
 	if definition != null:
 		if quantidade_restante <= 0:
@@ -41,6 +48,19 @@ func coletar(qtd: int = 1) -> int:
 	if colhido > 0:
 		var res_name = definition.nome if definition else resource_id
 		emit_signal("coletado", colhido, res_name)
+		# Arvores da ilha nova exalam Essencia: o Espirito respira dela.
+		if resource_id == "essencia_concentrada":
+			var main_ess = get_tree().get_root().find_child("Main", true, false)
+			if main_ess:
+				var inv_ess = main_ess.get_node_or_null("InventarioSystem")
+				if inv_ess:
+					inv_ess.adicionar("essencia", 3 * colhido)
+		if resource_id == "wood" and global_position.x > IlhaSystemScript.AGUA_X1:
+			var main = get_tree().get_root().find_child("Main", true, false)
+			if main:
+				var inventario = main.get_node_or_null("InventarioSystem")
+				if inventario:
+					inventario.adicionar("essencia", colhido)
 
 	if quantidade_restante <= 0:
 		quantidade_restante = 0

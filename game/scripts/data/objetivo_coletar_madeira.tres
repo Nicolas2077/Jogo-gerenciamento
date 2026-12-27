@@ -8,5 +8,5 @@ id = "coletar_madeira"
 tipo = "coletar_recurso"
 alvo_id = "wood"
 quantidade = 20
-descricao = "Colete madeira"
+descricao = "Colete madeira na Clareira (a Luma ajuda pertinho de você)"
 recompensa = {"wood": 5}

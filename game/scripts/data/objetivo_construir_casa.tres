@@ -8,5 +8,5 @@ id = "construir_casa"
 tipo = "construir_edificio"
 alvo_id = "casa"
 quantidade = 1
-descricao = "Construa uma Casa"
+descricao = "Construa um Ninho dos Guardiões"
 recompensa = {"wood": 3, "stone": 2}

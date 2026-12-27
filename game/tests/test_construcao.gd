@@ -3,8 +3,8 @@
 @tool
 extends SceneTree
 
-var _inventario: InventarioSystem
-var _construcao_sys: ConstrucaoSystem
+var _inventario
+var _construcao_sys
 var _main: Node
 var _test_stage: int = 0
 var _awaiting_frame: bool = false

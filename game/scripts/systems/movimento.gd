@@ -1,4 +1,5 @@
 extends Node
+const IlhaSystemScript = preload("res://scripts/systems/ilha_sistema.gd")
 
 signal chegou(alvo: Node2D)
 signal travado(alvo: Node2D)
@@ -16,8 +17,13 @@ func ir_para(alvo: Node2D, destino: Vector2, modo: int = 0) -> void:
 	if not is_instance_valid(alvo):
 		return
 	
+	var rota: Array[Vector2] = [destino]
+	if is_inside_tree():
+		var main = get_tree().get_root().find_child("Main", true, false)
+		rota = IlhaSystemScript.rota_com_pontes(alvo.global_position, destino, IlhaSystemScript.pontes_estado(main))
 	var data: Dictionary = {
-		"destino": destino,
+		"destino": rota[0] if rota.size() > 0 else destino,
+		"rota": rota,
 		"modo": modo,
 		"last_pos": alvo.global_position,
 		"stuck_timer": 0.0,
@@ -44,6 +50,14 @@ func _physics_process(delta: float) -> void:
 		var dist = alvo.global_position.distance_to(destino)
 
 		if dist < 30.0:
+			var rota_restante: Array = data.get("rota", [])
+			if rota_restante.size() > 1:
+				rota_restante.pop_front()
+				data["rota"] = rota_restante
+				data["destino"] = rota_restante[0]
+				data["stuck_timer"] = 0.0
+				data["last_pos"] = alvo.global_position
+				continue
 			if not data["chegou_emitido"]:
 				data["chegou_emitido"] = true
 				emit_signal("chegou", alvo)

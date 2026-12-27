@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1_def")
 id = "picareta"
-nome = "Picareta"
-descricao = "Picareta para minerar pedra mais rapido"
-efeito = "Coleta de pedra 50% mais rapida"
+nome = "Picareta de Pedra"
+descricao = "Picareta de pedra para minerar mais rápido"
+efeito = "Coleta de pedra 50% mais rápida"
 custo = {"wood": 2, "stone": 5}
 tipo_recurso_afetado = "stone"
 bonus_velocidade = 0.5

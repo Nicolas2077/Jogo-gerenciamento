@@ -1,4 +1,4 @@
-extends BuildingNode
+extends "res://scripts/core/building.gd"
 class_name Fazenda
 
 ## Tempo (segundos) para passar de um estagio para o próximo. Vem dos dados.
@@ -21,7 +21,16 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
     if _estagio < ESTAGIO_PRONTO:
-        _timer_crescimento += delta
+        var ritmo = 1.0
+        var main = get_tree().get_root().find_child("Main", true, false)
+        if main:
+            var clima = main.get_node_or_null("ClimaSystem")
+            if clima and clima.chovendo:
+                ritmo *= 1.5  # chuva acelera a plantacao
+            var tec = main.get_node_or_null("TecnologiaSystem")
+            if tec and tec.pesquisada("agricultura"):
+                ritmo *= 1.4
+        _timer_crescimento += delta * ritmo
         if _timer_crescimento >= tempo_crescimento:
             _timer_crescimento = 0.0
             _estagio += 1
@@ -33,8 +42,28 @@ func colher() -> int:
         _estagio = 0
         _timer_crescimento = 0.0
         _atualizar_visual()
-        return comida_por_colheita
+        var qtd = comida_por_colheita
+        # Moinho perto dobra a colheita (raio vem dos dados do Moinho).
+        var main = get_tree().get_root().find_child("Main", true, false)
+        if main:
+            var raio = load("res://scripts/data/moinho.tres").raio_efeito
+            for c in main.get_children():
+                if (c.get("building_id") != null) and c.building_id == "moinho" and not c.is_queued_for_deletion():
+                    if global_position.distance_to(c.global_position) <= raio:
+                        qtd *= 2
+                        break
+            var hab = main.get_node_or_null("HabilidadesSystem")
+            if hab and hab.tem("raiz2b"):
+                qtd *= 2
+        return qtd
     return 0
+
+## Progresso da comida crescendo, para a barrinha sobre a Horta.
+func progresso_item() -> Dictionary:
+    if _estagio >= ESTAGIO_PRONTO:
+        return {}
+    var fracao = (float(_estagio) + clampf(_timer_crescimento / maxf(tempo_crescimento, 0.1), 0.0, 1.0)) / float(ESTAGIO_PRONTO)
+    return {"item": "comida", "fracao": clampf(fracao, 0.0, 1.0)}
 
 ## Retorna true se a fazenda esta pronta para colheita.
 func esta_pronta() -> bool:
@@ -45,13 +74,7 @@ func nome_estagio() -> String:
     return NOMES_ESTAGIOS[_estagio]
 
 func _atualizar_visual() -> void:
-    # A cor do visual muda conforme o estagio: cinza(terra) -> verde claro(broto) -> verde(crescida) -> verde escuro(pronta)
     var vis = get_node_or_null("BuildingVisual")
-    if vis and vis.has_method("set_modulate"):
-        var cor = Color.WHITE
-        match _estagio:
-            0: cor = Color(0.5, 0.5, 0.5, 1)      # terra
-            1: cor = Color(0.6, 0.9, 0.4, 1)      # broto
-            2: cor = Color(0.4, 0.8, 0.2, 1)      # crescida
-            3: cor = Color(0.2, 0.6, 0.1, 1)      # pronta
-        vis.set_modulate(cor)
+    if vis:
+        vis.set("estagio_fazenda", _estagio)
+        vis.queue_redraw()

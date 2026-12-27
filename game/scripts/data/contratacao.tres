@@ -4,4 +4,4 @@
 
 [resource]
 script = ExtResource("1_def")
-custo = {"wood": 3, "stone": 2}
+custo = {}

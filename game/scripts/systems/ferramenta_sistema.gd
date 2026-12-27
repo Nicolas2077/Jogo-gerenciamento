@@ -3,18 +3,20 @@ class_name FerramentaSystem
 
 signal aviso_exibido(msg: String)
 
-var _inventario: InventarioSystem
+var _inventario
 var definicoes: Dictionary = {}
+
+func _init() -> void:
+	_carregar_definicoes()
 
 func _ready() -> void:
 	_inventario = get_node_or_null("/root/Main/InventarioSystem")
 	# Carrega definicoes das ferramentas a partir dos .tres (dados fora do codigo)
-	var machadinha = load("res://scripts/data/machadinha.tres")
-	var picareta = load("res://scripts/data/picareta.tres")
-	if machadinha:
-		definicoes[machadinha.id] = machadinha
-	if picareta:
-		definicoes[picareta.id] = picareta
+func _carregar_definicoes() -> void:
+	for id_ferramenta in ["machadinha", "picareta", "espada", "machado_ouro", "picareta_cristal"]:
+		var def = load("res://scripts/data/" + id_ferramenta + ".tres")
+		if def:
+			definicoes[def.id] = def
 
 # Retorna true se o jogador ja possui a ferramenta (guardada no inventario como item qtd 1)
 func tem(tool_id: String) -> bool:
@@ -28,8 +30,7 @@ func bonus_multiplicador(recurso_id: String) -> float:
 	var mult = 1.0
 	for def in definicoes.values():
 		if def.tipo_recurso_afetado == recurso_id and tem(def.id):
-			mult = 1.0 - def.bonus_velocidade
-			break
+			mult = minf(mult, 1.0 - def.bonus_velocidade)
 	return mult
 
 # Retorna o dicionario de custo da ferramenta (ou vazio se nao existir)
@@ -44,6 +45,10 @@ func pode_comprar(tool_id: String) -> bool:
 	var def = definicoes.get(tool_id)
 	if not def or not _inventario:
 		return false
+	if def.requer_construcao != "":
+		var construcao = get_node_or_null("/root/Main/ConstrucaoSystem")
+		if not construcao or not construcao.tem_construcao(def.requer_construcao):
+			return false
 	var custo = def.custo
 	for res_id in custo.keys():
 		if _inventario.consultar(res_id) < custo[res_id]:

@@ -5,8 +5,8 @@ signal objetivo_atualizado(descricao: String, progresso: int, necessario: int)
 signal objetivo_concluido(id: String, recompensa: Dictionary)
 signal todos_objetivos_concluidos()
 
-var _inventario: InventarioSystem
-var _construcao_sys: ConstrucaoSystem
+var _inventario
+var _construcao_sys
 
 var _objetivos: Array = []
 var _indice_atual: int = 0
@@ -23,19 +23,38 @@ func _ready() -> void:
 		_inventario.mudou.connect(_on_inventario_mudou)
 	if _construcao_sys:
 		_construcao_sys.construcao_criada.connect(_on_construcao_criada)
-		_construcao_sys.trabalhador_contratado.connect(_on_trabalhador_contratado)
 
 	_carregar_objetivos()
 	_ativo = true
 	_verificar_estado_inicial()
 
 func _carregar_objetivos() -> void:
+	# Progressao sem buraco e com sentido no comeco: Espirito + Luma
+	# (fadinha) -> falar com a Ancia -> coletar -> Tronco-Celeiro ->
+	# Horta -> Comida -> Fogueira -> Ponte -> Ferro -> Serra ->
+	# Atelie -> Tronco-Celeiro (logistica) -> Ninho (so agora, Guardiao perto de existir) ->
+	# primeiro Guardiao -> bosques em sequencia.
 	var ids = [
+		"res://scripts/data/objetivo_falar_ancia.tres",
 		"res://scripts/data/objetivo_coletar_madeira.tres",
-		"res://scripts/data/objetivo_construir_casa.tres",
-		"res://scripts/data/objetivo_contratar_trabalhador.tres",
 		"res://scripts/data/objetivo_construir_fazenda.tres",
 		"res://scripts/data/objetivo_juntar_comida.tres",
+		"res://scripts/data/objetivo_contratar_trabalhador.tres",
+		"res://scripts/data/objetivo_prog_ponte.tres",
+		"res://scripts/data/objetivo_prog_ferro.tres",
+		"res://scripts/data/objetivo_prog_serraria.tres",
+		"res://scripts/data/objetivo_prog_oficina.tres",
+		"res://scripts/data/objetivo_construir_deposito.tres",
+		"res://scripts/data/objetivo_construir_casa.tres",
+		"res://scripts/data/objetivo_prog_robo.tres",
+		"res://scripts/data/objetivo_prog_ponte_cristal.tres",
+		"res://scripts/data/objetivo_prog_cristal.tres",
+		"res://scripts/data/objetivo_prog_ponte_gelo.tres",
+		"res://scripts/data/objetivo_prog_gelo.tres",
+		"res://scripts/data/objetivo_prog_ponte_vulcao.tres",
+		"res://scripts/data/objetivo_prog_obsidiana.tres",
+		"res://scripts/data/objetivo_prog_ponte_coracao.tres",
+		"res://scripts/data/objetivo_prog_chefe_final.tres",
 	]
 	for caminho in ids:
 		var def = load(caminho)
@@ -56,12 +75,12 @@ func _verificar_estado_inicial() -> void:
 	match obj.tipo:
 		"construir_edificio":
 			_progresso = _contar_edificios(obj.alvo_id)
-		"contratar_trabalhador":
-			_progresso = _construcao_sys.trabalhadores_atual if _construcao_sys else 0
 		"ter_comida":
 			_progresso = _inventario.consultar(obj.alvo_id) if _inventario else 0
 		"coletar_recurso":
 			_progresso = _inventario.consultar(obj.alvo_id) if _inventario else 0
+			if obj.alvo_id == "robo_montado":
+				_progresso = maxi(_progresso, get_tree().get_nodes_in_group("workers").size())
 	_atualizar_hud()
 	_verificar_conclusao()
 
@@ -71,7 +90,7 @@ func _contar_edificios(building_id: String) -> int:
 		return 0
 	var count = 0
 	for c in main.get_children():
-		if c is BuildingNode and c.building_id == building_id and not c.is_queued_for_deletion():
+		if (c.get("building_id") != null) and c.building_id == building_id and not c.is_queued_for_deletion():
 			count += 1
 	return count
 
@@ -94,17 +113,6 @@ func _on_construcao_criada(id: String, _posicao: Vector2) -> void:
 		return
 	if obj.tipo == "construir_edificio" and obj.alvo_id == id:
 		_progresso += 1
-		_atualizar_hud()
-		_verificar_conclusao()
-
-func _on_trabalhador_contratado() -> void:
-	if not _ativo:
-		return
-	var obj = _objetivo_atual()
-	if not obj:
-		return
-	if obj.tipo == "contratar_trabalhador":
-		_progresso = _construcao_sys.trabalhadores_atual if _construcao_sys else 0
 		_atualizar_hud()
 		_verificar_conclusao()
 
@@ -181,10 +189,18 @@ func carregar_estado(dados: Dictionary) -> void:
 		return
 	_indice_atual = int(dados["indice_atual"]) if dados.has("indice_atual") else 0
 	_progresso = int(dados["progresso"]) if dados.has("progresso") else 0
-	_recompensas_pagas = Array(dados["recompensas_pagas"]) if dados.has("recompensas_pagas") else []
+	_recompensas_pagas.clear()
+	if dados.has("recompensas_pagas"):
+		for pago in dados["recompensas_pagas"]:
+			_recompensas_pagas.append(str(pago))
 	_ativo = _indice_atual < _objetivos.size()
 	# Nao paga recompensas de novo ao carregar: so restaura o estado
-	_atualizar_hud()
+	if _objetivo_atual():
+		_atualizar_hud()
+	else:
+		# Todos concluidos no save: sem isto o rotulo fica no objetivo
+		# inicial emitido no _ready, antes do save carregar.
+		emit_signal("todos_objetivos_concluidos")
 
 func zerar() -> void:
 	_indice_atual = 0

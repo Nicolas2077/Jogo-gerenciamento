@@ -8,5 +8,5 @@ id = "construir_fazenda"
 tipo = "construir_edificio"
 alvo_id = "fazenda"
 quantidade = 1
-descricao = "Construa uma Fazenda"
+descricao = "Construa uma Horta da Clareira"
 recompensa = {"stone": 3}

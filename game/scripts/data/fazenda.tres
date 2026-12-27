@@ -5,9 +5,11 @@
 [resource]
 script = ExtResource("1_def")
 id = "fazenda"
-nome = "Fazenda"
-descricao = "Produz comida com o tempo em estagios de crescimento"
-efeito = "Produz comida periodicamente"
+nome = "Horta da Clareira"
+descricao = "Canteiros da Clareira que crescem Comida com o tempo — Comida vira Essência na Fogueira"
+efeito = "Produz Comida periodicamente (queime na Fogueira e vire Essência)"
 custo = {"wood": 8, "stone": 4}
 tamanho = Vector2i(3, 2)
 cor = Color(0.4, 0.8, 0.2, 1)
+categoria = "producao"
+nivel_clareira = 1

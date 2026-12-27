@@ -3,7 +3,7 @@ extends Camera2D
 ## Camera follow: smooth follow player with map bounds
 ## Does not affect gameplay logic
 
-@export var map_size: Vector2i = Vector2i(2000, 2000)
+@export var map_size: Vector2i = Vector2i(7680, 720)
 @export var smoothing: float = 0.15
 @export var follow_player: Node2D = null
 

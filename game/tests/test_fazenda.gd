@@ -3,8 +3,8 @@
 @tool
 extends SceneTree
 
-var _inventario: InventarioSystem
-var _construcao_sys: ConstrucaoSystem
+var _inventario
+var _construcao_sys
 var _main: Node
 var _test_stage: int = 0
 var _awaiting_frame: bool = false
@@ -57,7 +57,7 @@ func _process(delta: float) -> bool:
 				_falhou_com("Fazenda nao esta em building_definitions")
 				return false
 			var def = _construcao_sys.building_definitions["fazenda"]
-			if def.nome != "Fazenda":
+			if def.nome != "Horta da Clareira":
 				_falhou_com("Nome da fazenda eh: " + def.nome)
 				return false
 			if def.descricao == "":
@@ -88,8 +88,8 @@ func _process(delta: float) -> bool:
 			var desc_label = hud.get_node_or_null("InfoPanel/DescricaoLabel")
 			var custo_label = hud.get_node_or_null("InfoPanel/CustoLabel")
 			var efeito_label = hud.get_node_or_null("InfoPanel/EfeitoLabel")
-			if not nome_label or nome_label.text != "Fazenda":
-				_falhou_com("NomeLabel nao mostra Fazenda: " + (nome_label.text if nome_label else "null"))
+			if not nome_label or nome_label.text != "Horta da Clareira":
+				_falhou_com("NomeLabel nao mostra Horta: " + (nome_label.text if nome_label else "null"))
 				return false
 			if not desc_label or desc_label.text == "":
 				_falhou_com("DescricaoLabel esta vazia")
@@ -177,7 +177,7 @@ func _process(delta: float) -> bool:
 		fazenda2.tempo_crescimento = 0.1
 		fazenda2.comida_por_colheita = 1
 		_main.add_child(fazenda2)
-		fazenda2.global_position = Vector2(600, 360)  # ao lado do Worker1 (580, 360)
+		fazenda2.global_position = Vector2(600, 360)  # ao lado do Guardiao de teste
 
 		_test_stage = 8
 		_awaiting_frame = true
@@ -192,8 +192,11 @@ func _process(delta: float) -> bool:
 				_falhou_com("Fazenda2 deveria estar pronta para o teste do worker")
 				return false
 
-			# Worker procura recurso e deveria encontrar a fazenda
-			var w1 = _main.get_node("Worker1")
+			# Guardiao procura recurso e deveria encontrar a Horta
+			var w1 = preload("res://scripts/core/worker.gd").new()
+			w1.name = "GuardiaoTeste"
+			w1.global_position = Vector2(580, 360)
+			_main.add_child(w1)
 			w1._procurar_recurso()
 			if w1._alvo_recurso == null:
 				_falhou_com("Worker nao encontrou fazenda como alvo")
@@ -201,7 +204,7 @@ func _process(delta: float) -> bool:
 			if not w1._alvo_eh_fazenda:
 				_falhou_com("Worker._alvo_eh_fazenda deveria ser true")
 				return false
-			print("PASS: Teste 8 - Worker considera Fazenda pronta como alvo de coleta")
+			print("PASS: Teste 8 - Guardiao considera Horta pronta como alvo de coleta")
 
 			w1._alvo_recurso = null
 			w1._alvo_eh_fazenda = false
@@ -226,7 +229,7 @@ func _process(delta: float) -> bool:
 					break
 			var fazenda_real = null
 			for c in _main.get_children():
-				if c is BuildingNode and c.building_id == "fazenda" and not c.is_queued_for_deletion():
+				if (c.get("building_id") != null) and c.building_id == "fazenda" and not c.is_queued_for_deletion():
 					fazenda_real = c
 			if fazenda_real == null:
 				_falhou_com("Fazenda nao foi construida pelo caminho real")
@@ -238,6 +241,19 @@ func _process(delta: float) -> bool:
 				_falhou_com("Fazenda construida sem visual nomeado BuildingVisual")
 				return false
 			print("PASS: Teste 9 - Fazenda construida pelo jogo cresce e colhe")
+
+			# Teste 10: Fazenda pronta tem prioridade sobre arvore/pedra
+			# mais perto. Sem isto comida nunca gera: recurso renasce e
+			# o trabalhador sempre escolhe o mais perto.
+			fazenda_real._estagio = 3
+			var w1b = _main.get_node("GuardiaoTeste")
+			w1b._alvo_recurso = null
+			w1b._alvo_eh_fazenda = false
+			w1b._procurar_recurso()
+			if not w1b._alvo_eh_fazenda:
+				_falhou_com("Worker deveria priorizar Fazenda pronta sobre recurso mais perto")
+				return false
+			print("PASS: Teste 10 - Guardiao prioriza Horta pronta e colhe Comida")
 			fazenda_real.queue_free()
 			_inventario.limpar()
 

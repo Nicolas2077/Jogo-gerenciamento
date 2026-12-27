@@ -4,9 +4,9 @@
 extends SceneTree
 
 var _main
-var _arvores: Array[ResourceNode] = []
-var _pedras: Array[ResourceNode] = []
-var _alvo: ResourceNode = null
+var _arvores: Array = []
+var _pedras: Array = []
+var _alvo = null
 var _pos_original: Vector2 = Vector2.ZERO
 var _tempo_acumulado: float = 0.0
 var _test_stage: int = 0
@@ -39,7 +39,7 @@ func _process(delta: float) -> bool:
 
 	if _test_stage == 1:
 		for child in _main.get_children():
-			if child is ResourceNode:
+			if (child.get("resource_id") != null):
 				if child.resource_id == "wood":
 					_arvores.append(child)
 				elif child.resource_id == "stone":
@@ -54,8 +54,8 @@ func _process(delta: float) -> bool:
 			quit(1)
 		print("PASS: Teste 1 - Mapa tem >= 10 arvores e >= 6 pedras")
 
-		# Nao sobrepor: recursos afastados de player/trabalhadores e uns dos outros
-		var personagens = [_main.get_node("Player"), _main.get_node("Worker1"), _main.get_node("Worker2")]
+		# Nao sobrepor: recursos afastados do Espirito e uns dos outros
+		var personagens = [_main.get_node("Player")]  # comeco so com o Espirito, sem Guardiao
 		var todos_recursos = _arvores + _pedras
 		for r in todos_recursos:
 			for p in personagens:
@@ -106,18 +106,25 @@ func _process(delta: float) -> bool:
 				quit(1)
 			print("PASS: Teste 3b - Recurso renasceu no mesmo lugar com quantidade dos dados")
 
-			# Dois trabalhadores nao escolhem o mesmo recurso havendo outro livre
-			var w1 = _main.get_node("Worker1")
-			var w2 = _main.get_node("Worker2")
+			# Dois Guardioes nao escolhem o mesmo recurso havendo outro livre
+			var script_guardiao = preload("res://scripts/core/worker.gd")
+			var w1 = script_guardiao.new()
+			w1.name = "GuardiaoTeste1"
+			w1.global_position = Vector2(580, 360)
+			_main.add_child(w1)
+			var w2 = script_guardiao.new()
+			w2.name = "GuardiaoTeste2"
+			w2.global_position = Vector2(700, 360)
+			_main.add_child(w2)
 			w1._procurar_recurso()
 			w2._procurar_recurso()
 			if w1._alvo_recurso == null or w2._alvo_recurso == null:
-				push_error("FAIL: Trabalhadores nao encontraram recurso livre")
+				push_error("FAIL: Guardioes nao encontraram recurso livre")
 				quit(1)
 			if w1._alvo_recurso == w2._alvo_recurso:
-				push_error("FAIL: Dois trabalhadores visam o mesmo recurso havendo outro livre")
+				push_error("FAIL: Dois Guardioes visam o mesmo recurso havendo outro livre")
 				quit(1)
-			print("PASS: Teste 4 - Dois trabalhadores nao escolhem o mesmo recurso havendo outro livre")
+			print("PASS: Teste 4 - Dois Guardioes nao escolhem o mesmo recurso havendo outro livre")
 
 			print("\n=== TODOS OS TESTES DE RECURSOS PASSARAM ===")
 			quit(0)

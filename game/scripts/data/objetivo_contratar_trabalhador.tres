@@ -4,9 +4,9 @@
 
 [resource]
 script = ExtResource("1_def")
-id = "contratar_trabalhador"
-tipo = "contratar_trabalhador"
-alvo_id = ""
-quantidade = 1
-descricao = "Contrate um trabalhador"
-recompensa = {"wood": 5}
+id = "converter_comida"
+tipo = "coletar_recurso"
+alvo_id = "comida_convertida"
+quantidade = 3
+descricao = "Construa a Fogueira e queime Comida (Comida vira Essência)"
+recompensa = {"essencia": 3}
