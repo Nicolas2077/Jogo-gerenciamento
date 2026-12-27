@@ -1,4 +1,4 @@
-[gd_scene load_steps=35 format=3]
+[gd_scene load_steps=38 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/systems/geracao_recursos.gd" id="14_geracao"]
@@ -32,6 +32,9 @@
 [ext_resource type="Script" path="res://scripts/systems/dialogo_sistema.gd" id="31_dialogo"]
 [ext_resource type="Script" path="res://scripts/core/fada.gd" id="32_fada"]
 [ext_resource type="Script" path="res://scripts/systems/xp_sistema.gd" id="33_xp"]
+[ext_resource type="Script" path="res://scripts/systems/logistica_sistema.gd" id="34_logistica"]
+[ext_resource type="Script" path="res://scripts/systems/desafios_sistema.gd" id="35_desafios"]
+[ext_resource type="Script" path="res://scripts/systems/criaturas_sistema.gd" id="36_criaturas"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]
 size = Vector2(32, 32)
@@ -521,3 +524,12 @@ script = ExtResource("31_dialogo")
 
 [node name="XpSystem" type="Node" parent="."]
 script = ExtResource("33_xp")
+
+[node name="LogisticaSystem" type="Node" parent="."]
+script = ExtResource("34_logistica")
+
+[node name="DesafiosSystem" type="Node" parent="."]
+script = ExtResource("35_desafios")
+
+[node name="CriaturasSystem" type="Node" parent="."]
+script = ExtResource("36_criaturas")

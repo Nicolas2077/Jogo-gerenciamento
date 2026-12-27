@@ -44,7 +44,8 @@ func limpar() -> void:
 const CAPACIDADE_BASE := 200
 const _CONTADORES := ["comida_convertida", "robo_montado", "missao_indice",
 	"missao_ativa", "npc_mercador_trocas", "fada_coletas", "falou_ancia",
-	"chefe_final_derrotado", "flechas_buff"]
+	"chefe_final_derrotado", "flechas_buff", "sombras_derrotadas",
+	"comida_colhida", "criaturas_alimentadas", "adubo_aplicado"]
 
 func capacidade() -> int:
 	var total = CAPACIDADE_BASE
@@ -62,7 +63,7 @@ func capacidade() -> int:
 func armazenamento_usado() -> int:
 	var total = 0
 	for chave in _itens.keys():
-		if chave in _CONTADORES or chave.begins_with("npc_") or chave.begins_with("equip_"):
+		if chave in _CONTADORES or chave.begins_with("npc_") or chave.begins_with("equip_") or chave.begins_with("desafio_") or chave.begins_with("tec_") or chave.begins_with("hab_"):
 			continue
 		total += int(_itens[chave])
 	return total
@@ -79,39 +80,106 @@ func adicionar_automatico(item_id: String, qtd: int) -> int:
 	return entra
 
 # --- Mochila: slots limitados por TIPO de item coletavel ---
-# A barra de baixo mostra os tipos na mochila. Item novo sem slot
-# nao entra (fica no chao, aviso "Mochila cheia"); tipo que ja esta
-# empilha. Amplia: Celeiro +2, Bau Grande +4, Cartografia +2,
-# no Raiz I da Arvore +2. Save guarda os itens, entao guarda a
-# mochila sem duplicar; auto-coleta desligada tambem vai no save.
-const SLOTS_MOCHILA_BASE := 10
+# Mao inicial pequena: apenas 5 slots. Demais slots vem de upgrades:
+# mochilas craftaveis (Fibra +2, Couro de Casca +3, Viajante +5),
+# tecnologia Cartografia +2 e no Raiz I da Arvore +2. Celeiro/Bau
+# sao armazenamento da vila e NAO ampliam a mochila. Item novo sem
+# slot nao entra (fica no chao, aviso "Mochila cheia"); tipo que ja
+# esta empilha. Upgrades moram no inventario = save/Novo jogo.
+const SLOTS_MOCHILA_BASE := 5
+const UPGRADES_MOCHILA := {
+	"mochila_fibra": {"nome": "Mochila de Fibra", "bonus": 2,
+		"custo": {"fibra": 6, "wood": 4}, "requer": "",
+		"descricao": "Trancada com fibra da Clareira: +2 slots (5 -> 7)."},
+	"mochila_couro_casca": {"nome": "Mochila de Couro de Casca", "bonus": 3,
+		"custo": {"couro_casca": 4, "fibra": 4, "tabua": 2}, "requer": "oficina",
+		"descricao": "Couro de casca costurado na Oficina: +3 slots."},
+	"mochila_viajante": {"nome": "Mochila do Viajante", "bonus": 5,
+		"custo": {"couro_casca": 6, "cristal": 2, "essencia": 10}, "requer": "oficina",
+		"descricao": "Mochila grande de explorador: +5 slots."},
+}
 const _NAO_MOCHILA := ["machadinha", "picareta", "espada", "auto_coleta_desligada",
 	"chefe_derrotado", "encomenda_ativa", "encomenda_prazo", "encomenda_indice"]
 
 func eh_item_mochila(item_id: String) -> bool:
 	if item_id in _CONTADORES or item_id in _NAO_MOCHILA:
 		return false
-	for prefixo in ["tec_", "hab_", "equip_", "npc_", "missao_"]:
+	for prefixo in ["tec_", "hab_", "equip_", "npc_", "missao_", "mochila_", "desafio_"]:
 		if item_id.begins_with(prefixo):
 			return false
 	return true
 
-func slots_mochila() -> int:
+func tem_upgrade_mochila(upgrade_id: String) -> bool:
+	return consultar(upgrade_id) > 0
+
+func nome_mochila() -> String:
+	var nome = "Mochila inicial"
+	for upgrade_id in UPGRADES_MOCHILA.keys():
+		if tem_upgrade_mochila(upgrade_id):
+			nome = str(UPGRADES_MOCHILA[upgrade_id]["nome"])
+	return nome
+
+func pode_comprar_upgrade_mochila(upgrade_id: String) -> bool:
+	if not UPGRADES_MOCHILA.has(upgrade_id) or tem_upgrade_mochila(upgrade_id):
+		return false
+	var def = UPGRADES_MOCHILA[upgrade_id]
+	var requer = str(def.get("requer", ""))
+	if requer != "":
+		var main = get_tree().get_root().find_child("Main", true, false)
+		var construcao = main.get_node_or_null("ConstrucaoSystem") if main else null
+		if not construcao or not construcao.tem_construcao(requer):
+			return false
+	for res_id in def["custo"].keys():
+		if consultar(res_id) < int(def["custo"][res_id]):
+			return false
+	return true
+
+func comprar_upgrade_mochila(upgrade_id: String) -> bool:
+	if not pode_comprar_upgrade_mochila(upgrade_id):
+		return false
+	var def = UPGRADES_MOCHILA[upgrade_id]
+	for res_id in def["custo"].keys():
+		remover(res_id, int(def["custo"][res_id]))
+	adicionar(upgrade_id, 1)
+	return true
+
+## Capacidade REAL da mochila: base 5 + somente upgrades reais
+## (mochilas, Cartografia, Raiz I). Celeiro/Bau NAO somam aqui.
+## Save antigo da era dos 10 slots pode ter mais tipos ocupados do
+## que a capacidade nova: os itens sao PRESERVADOS (nada e apagado),
+## a barra exibe os slots ocupados e tipo novo so entra quando o
+## ocupado cair abaixo da capacidade real.
+func detalhe_slots_mochila() -> Dictionary:
+	var partes: Array[String] = ["base " + str(SLOTS_MOCHILA_BASE)]
 	var total = SLOTS_MOCHILA_BASE
-	var main = get_tree().get_root().find_child("Main", true, false)
+	for upgrade_id in UPGRADES_MOCHILA.keys():
+		if tem_upgrade_mochila(upgrade_id):
+			var bonus = int(UPGRADES_MOCHILA[upgrade_id]["bonus"])
+			total += bonus
+			partes.append(str(UPGRADES_MOCHILA[upgrade_id]["nome"]) + " +" + str(bonus))
+	var main = get_tree().get_root().find_child("Main", true, false) if get_tree() else null
 	if main:
-		for c in main.get_children():
-			if c.get("building_id") == "deposito" and not c.is_queued_for_deletion():
-				total += 2
-			elif c.get("building_id") == "bau_grande" and not c.is_queued_for_deletion():
-				total += 4
 		var tec = main.get_node_or_null("TecnologiaSystem")
 		if tec and tec.pesquisada("cartografia"):
 			total += 2
+			partes.append("Cartografia +2")
 		var hab = main.get_node_or_null("HabilidadesSystem")
 		if hab and hab.tem("raiz1"):
 			total += 2
-	return total
+			partes.append("Raiz I +2")
+	var ocupados = tipos_na_mochila().size()
+	return {"base": SLOTS_MOCHILA_BASE, "total": total,
+		"ocupados": ocupados, "exibidos": maxi(total, ocupados),
+		"acima_da_capacidade": ocupados > total,
+		"texto": " + ".join(partes) + " = " + str(total)}
+
+func slots_mochila() -> int:
+	return int(detalhe_slots_mochila()["total"])
+
+## Slots desenhados na barra: capacidade real, ou os ocupados de um
+## save antigo acima dela (para nenhum item ficar invisivel).
+func slots_mochila_exibidos() -> int:
+	return int(detalhe_slots_mochila()["exibidos"])
 
 func tipos_na_mochila() -> Array:
 	var tipos: Array = []
@@ -134,18 +202,35 @@ func pegar(item_id: String, qtd: int) -> bool:
 	adicionar(item_id, qtd)
 	return true
 
-## Drop: entra na mochila ou fica no chao esperando espaco.
-func pegar_ou_chao(item_id: String, qtd: int, pos: Vector2) -> bool:
-	if pegar(item_id, qtd):
-		return true
+## Drop de verdade: item fisico no chao com icone e nome ao chegar
+## perto. Auto-coleta ligada pega ao encostar (respeitando a
+## mochila); desligada, so pega com [E]. Nao some sozinho.
+func dropar_no_chao(item_id: String, qtd: int, pos: Vector2):
+	if qtd <= 0:
+		return null
 	var main = get_tree().get_root().find_child("Main", true, false)
-	if main:
-		var item = preload("res://scripts/core/item_chao.gd").new()
-		item.item_id = item_id
-		item.quantidade = qtd
-		item.global_position = pos + Vector2(randf_range(-24, 24), randf_range(8, 30))
-		main.add_child(item)
+	if not main:
+		return null
+	var item = preload("res://scripts/core/item_chao.gd").new()
+	item.item_id = item_id
+	item.quantidade = qtd
+	item.global_position = pos + Vector2(randf_range(-24, 24), randf_range(8, 30))
+	main.add_child(item)
+	return item
+
+## Compat: drop sempre nasce no chao (nunca entra direto).
+func pegar_ou_chao(item_id: String, qtd: int, pos: Vector2) -> bool:
+	dropar_no_chao(item_id, qtd, pos)
 	return false
+
+## Jogar fora do slot selecionado: sai da mochila e cai no chao
+## perto do Espirito, pegavel de novo respeitando a mochila.
+func jogar_fora(item_id: String, qtd: int, pos: Vector2) -> bool:
+	qtd = mini(qtd, consultar(item_id))
+	if qtd <= 0 or not remover(item_id, qtd):
+		return false
+	dropar_no_chao(item_id, qtd, pos)
+	return true
 
 func auto_coleta() -> bool:
 	return consultar("auto_coleta_desligada") <= 0

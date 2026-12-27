@@ -45,6 +45,7 @@ var _ferramenta_sys = null
 var _objetivo_sys = null
 var _timer_aviso: float = 0.0
 var _timer_conclusao: float = 0.0
+var _timer_textos: float = 0.0
 var _building_em_info: String = ""  # id da construcao sendo mostrada no painel
 
 func _ready() -> void:
@@ -90,7 +91,7 @@ func _ready() -> void:
 		tec_sys.aviso_exibido.connect(_on_aviso_exibido)
 
 	_info_panel.visible = false
-	for nome_sistema in ["OficinaSystem", "EncomendasSystem", "HabilidadesSystem", "EquipamentosSystem", "ConsumiveisSystem", "EventosSystem", "DialogoSystem"]:
+	for nome_sistema in ["OficinaSystem", "EncomendasSystem", "HabilidadesSystem", "EquipamentosSystem", "ConsumiveisSystem", "EventosSystem", "DialogoSystem", "LogisticaSystem", "DesafiosSystem", "CriaturasSystem"]:
 		var sistema = get_node_or_null("/root/Main/" + nome_sistema)
 		if sistema and sistema.has_signal("aviso_exibido"):
 			sistema.aviso_exibido.connect(_on_aviso_exibido)
@@ -262,9 +263,16 @@ func _process(delta: float) -> void:
 	if _timer_estado_botoes <= 0.0:
 		_timer_estado_botoes = 0.5
 		_atualizar_estado_botoes()
+		_atualizar_tarefas_desafios()
 	if _timer_conclusao > 0:
 		_timer_conclusao -= delta
 
+	# Performance: textos da HUD atualizam 7x/s, nao todo frame
+	# (reescrever Label todo frame forca reshape/layout sem mudar nada).
+	_timer_textos -= delta
+	if _timer_textos > 0.0:
+		return
+	_timer_textos = 0.15
 	_atualizar_guardioes()
 	_atualizar_layout_xp()
 	_cristal_label.text = "Cristal: " + str(_inventario.consultar("cristal"))
@@ -311,12 +319,25 @@ func _unhandled_input(event: InputEvent) -> void:
 			dialogo.avancar()
 		get_viewport().set_input_as_handled()
 		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode >= KEY_1 and event.keycode <= KEY_9:
+			selecionar_slot(int(event.keycode - KEY_1))
+			get_viewport().set_input_as_handled()
+			return
+		if event.keycode == KEY_BRACKETLEFT:
+			selecionar_slot(maxi(_slot_selecionado - 1, 0))
+			get_viewport().set_input_as_handled()
+			return
+		if event.keycode == KEY_BRACKETRIGHT:
+			selecionar_slot(_slot_selecionado + 1)
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("abrir_construcao"):
 		_alternar_painel_lateral()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("cancelar"):
-		for painel in [_hab_panel, _equip_panel, _ordens_panel, _construir_panel, _mochila_panel, _saberes_panel, _ilhas_panel, _ajuda_panel]:
+		for painel in [_hab_panel, _equip_panel, _ordens_panel, _construir_panel, _mochila_panel, _saberes_panel, _ilhas_panel, _ajuda_panel, _tarefas_panel, _desafios_panel]:
 			if painel and painel.visible:
 				painel.visible = false
 				get_viewport().set_input_as_handled()
@@ -353,7 +374,8 @@ const _NOMES_ITEM := {"wood": "Madeira", "stone": "Pedra", "comida": "Comida", "
 	"cogumelo": "Cogumelo", "fibra": "Fibra", "argila": "Argila", "vidro": "Vidro",
 	"carvao": "Carvão", "ouro": "Ouro", "prata": "Prata", "perola": "Pérola", "erva": "Erva",
 	"semente": "Semente", "flor_luminosa": "Flor Luminosa", "osso": "Osso", "couro_casca": "Couro de Casca",
-	"ambar": "Âmbar", "sal": "Sal", "agua_pura": "Água Pura", "areia": "Areia"}
+	"ambar": "Âmbar", "sal": "Sal", "agua_pura": "Água Pura", "areia": "Areia",
+	"adubo": "Adubo da Floresta"}
 
 func _nome_item(item_id: String) -> String:
 	return str(_NOMES_ITEM.get(item_id, item_id))
@@ -362,7 +384,7 @@ func _icone_do_item(item_id: String) -> Array:
 	match item_id:
 		"wood": return ["madeira", Color(0.55, 0.38, 0.2)]
 		"stone", "ferro", "obsidiana", "carvao": return ["pedra", Color(0.6, 0.6, 0.65)]
-		"comida", "mel", "cogumelo": return ["comida", Color(0.9, 0.45, 0.3)]
+		"comida", "mel", "cogumelo", "adubo": return ["comida", Color(0.55, 0.75, 0.35)]
 		"essencia", "essencia_concentrada": return ["essencia", Color(0.55, 0.9, 0.75)]
 		"cristal", "gelo_eterno", "perola", "vidro": return ["cristal", Color(0.65, 0.8, 1.0)]
 		"tabua", "ferramenta", "peca_robo": return ["tabua", Color(0.8, 0.62, 0.38)]
@@ -402,6 +424,20 @@ func opcoes_contextuais() -> Array:
 				melhor_dist = d
 				_ctx_alvo = npc
 				melhor_tipo = "npc"
+	for guardiao in get_tree().get_nodes_in_group("workers"):
+		if is_instance_valid(guardiao):
+			var d_guardiao = player.global_position.distance_to(guardiao.global_position)
+			if d_guardiao < 150.0 and d_guardiao < melhor_dist:
+				melhor_dist = d_guardiao
+				_ctx_alvo = guardiao
+				melhor_tipo = "guardiao"
+	for criatura in get_tree().get_nodes_in_group("criaturas"):
+		if is_instance_valid(criatura):
+			var d_criatura = player.global_position.distance_to(criatura.global_position)
+			if d_criatura < 130.0 and d_criatura < melhor_dist:
+				melhor_dist = d_criatura
+				_ctx_alvo = criatura
+				melhor_tipo = "criatura"
 	for item_chao in get_tree().get_nodes_in_group("itens_chao"):
 		if is_instance_valid(item_chao):
 			var d_item = player.global_position.distance_to(item_chao.global_position)
@@ -424,6 +460,19 @@ func opcoes_contextuais() -> Array:
 				_ctx_alvo = inimigo
 				_ctx_opcoes = [{"texto": "[Clique/X] Atacar", "acao": "atacar", "habilitado": true}]
 				return _ctx_opcoes
+		return _ctx_opcoes
+	if melhor_tipo == "guardiao":
+		if _ctx_alvo.eh_lutador:
+			var proximo_modo = {"lutar_seguir": "Proteger a clareira",
+				"lutar_proteger": "Cacar nas outras ilhas",
+				"lutar_cacar": "Seguir o Espirito"}.get(_ctx_alvo.ordem, "Proteger a clareira")
+			_ctx_opcoes = [{"texto": "[E] Lutador " + _ctx_alvo.name + ": " + _ctx_alvo.nome_modo() + " -> " + proximo_modo + " (vida " + str(_ctx_alvo.vida) + "/" + str(_ctx_alvo.vida_maxima) + ")", "acao": "ciclar_modo_lutador", "habilitado": true},
+				{"texto": "Clique no Lutador: modos e reparo com Essencia", "acao": "ordens", "habilitado": true}]
+		else:
+			_ctx_opcoes = [{"texto": "[E] Ordens de " + _ctx_alvo.name + " (atual: " + _ctx_alvo.nome_modo() + ", " + _ctx_alvo.estado_atual() + ")", "acao": "ordens", "habilitado": true}]
+		return _ctx_opcoes
+	if melhor_tipo == "criatura":
+		_ctx_opcoes = [{"texto": "[E] " + _ctx_alvo.nome_criatura + " - fome " + str(int(_ctx_alvo.fome)) + "% (" + _ctx_alvo.estado_atual() + ")", "acao": "ver_criatura", "habilitado": true}]
 		return _ctx_opcoes
 	if melhor_tipo == "item":
 		var pode = _inventario and _inventario.pode_pegar(str(_ctx_alvo.item_id))
@@ -472,6 +521,14 @@ func opcoes_contextuais() -> Array:
 			primaria = {"texto": "[E] Rezar na chama (1 Essência -> Fôlego)", "acao": "rezar", "habilitado": tem_ess}
 		"deposito", "celeiro", "bau_grande":
 			primaria = {"texto": "[E] Abrir o Celeiro (slots)", "acao": "celeiro", "habilitado": true}
+		"comedouro":
+			var tem_comida_c = _inventario.consultar("comida") if _inventario else 0
+			primaria = {"texto": "[E] Colocar Comida no Comedouro (estoque " + str(_ctx_alvo.estoque_comida) + ", voce tem " + str(tem_comida_c) + ")", "acao": "abastecer_comedouro", "habilitado": tem_comida_c > 0}
+		"tronco_flutuante":
+			if _ctx_alvo.estoque_total() > 0:
+				primaria = {"texto": "[E] Retirar carga do Tronco (" + str(_ctx_alvo.estoque_total()) + " itens)", "acao": "retirar_tronco", "habilitado": true}
+			else:
+				primaria = {"texto": "[E] Carregar Tronco Flutuante (5 do item mais guardado)", "acao": "carregar_tronco", "habilitado": true}
 		"casa", "estabulo_guardioes":
 			primaria = {"texto": "[E] Descansar (+Fôlego)", "acao": "descansar", "habilitado": true}
 		_:
@@ -509,6 +566,25 @@ func executar_contextual(segurado: bool) -> bool:
 		return true
 	var player = get_node_or_null("/root/Main/Player")
 	match str(opcao["acao"]):
+		"ciclar_modo_lutador":
+			var proxima_ordem = {"lutar_seguir": "lutar_proteger",
+				"lutar_proteger": "lutar_cacar",
+				"lutar_cacar": "lutar_seguir"}.get(alvo.ordem, "lutar_proteger")
+			alvo.definir_ordem(proxima_ordem)
+			_on_aviso_exibido(alvo.name + " agora vai: " + alvo.nome_modo())
+		"ordens":
+			mostrar_ordens(alvo)
+		"ver_criatura":
+			_on_aviso_exibido(alvo.nome_criatura + ": fome " + str(int(alvo.fome)) + "%, estado " + alvo.estado_atual() + ". Come do Comedouro e produz Adubo para a Horta.")
+		"abastecer_comedouro":
+			var coloca = mini(5, _inventario.consultar("comida"))
+			if coloca > 0 and _inventario.remover("comida", coloca):
+				alvo.estoque_comida = int(alvo.estoque_comida) + coloca
+				_on_aviso_exibido("Comedouro abastecido com " + str(coloca) + " Comida. Os bichinhos agradecem!")
+		"carregar_tronco":
+			_carregar_tronco(alvo)
+		"retirar_tronco":
+			_retirar_tronco(alvo)
 		"pegar_item":
 			if _inventario.pegar(str(alvo.item_id), int(alvo.quantidade)):
 				alvo.queue_free()
@@ -560,6 +636,47 @@ func executar_contextual(segurado: bool) -> bool:
 		_:
 			_mostrar_info_panel(str(alvo.building_id))
 	return true
+
+func _carregar_tronco(estacao) -> void:
+	var melhor_item = ""
+	var maior_qtd = 0
+	for item_id in _inventario.tipos_no_celeiro():
+		if _inventario.consultar_celeiro(item_id) > maior_qtd:
+			maior_qtd = _inventario.consultar_celeiro(item_id)
+			melhor_item = item_id
+	if melhor_item != "" and maior_qtd > 0:
+		var leva = mini(5, maior_qtd)
+		_inventario._celeiro[melhor_item] = maior_qtd - leva
+		if int(_inventario._celeiro[melhor_item]) <= 0:
+			_inventario._celeiro.erase(melhor_item)
+		estacao.estoque[melhor_item] = int(estacao.estoque.get(melhor_item, 0)) + leva
+		_on_aviso_exibido("Tronco carregado com " + str(leva) + " " + _nome_item(melhor_item) + " do Celeiro. Com outra estacao, ele parte sozinho!")
+		return
+	for item_id in _inventario.tipos_na_mochila():
+		if _inventario.consultar(item_id) > maior_qtd:
+			maior_qtd = _inventario.consultar(item_id)
+			melhor_item = item_id
+	if melhor_item == "" or maior_qtd <= 0:
+		_on_aviso_exibido("Nada guardado para carregar o Tronco: junte itens no Celeiro ou na mochila.")
+		return
+	var leva_mochila = mini(5, maior_qtd)
+	if _inventario.remover(melhor_item, leva_mochila):
+		estacao.estoque[melhor_item] = int(estacao.estoque.get(melhor_item, 0)) + leva_mochila
+		_on_aviso_exibido("Tronco carregado com " + str(leva_mochila) + " " + _nome_item(melhor_item) + ". Com outra estacao, ele parte sozinho!")
+
+func _retirar_tronco(estacao) -> void:
+	var retirados = 0
+	for item_id in estacao.estoque.keys():
+		var qtd = int(estacao.estoque[item_id])
+		if qtd > 0:
+			_inventario.adicionar(str(item_id), qtd)
+			retirados += qtd
+	estacao.estoque.clear()
+	if estacao.estoque_comida > 0:
+		_inventario.adicionar("comida", estacao.estoque_comida)
+		retirados += estacao.estoque_comida
+		estacao.estoque_comida = 0
+	_on_aviso_exibido("Retirou " + str(retirados) + " itens da carga do Tronco Flutuante.")
 
 func _atualizar_prompt_contextual() -> void:
 	if not _prompt_balao:
@@ -688,7 +805,13 @@ func _on_picareta_pressed() -> void:
 # --- Fechamento: HUD bonita, ordens, habilidades, equipamentos, titulo ---
 var _ordens_panel: PanelContainer
 var _ordens_titulo: Label
+var _ordens_info: Label
 var _guardiao_selecionado = null
+var _tarefas_panel: PanelContainer
+var _tarefas_label: Label
+var _desafios_panel: PanelContainer
+var _desafios_label: Label
+var _desafio_label: Label
 var _hab_panel: PanelContainer
 var _hab_botoes: Dictionary = {}
 var _equip_panel: PanelContainer
@@ -904,6 +1027,12 @@ func _montar_hud_completa() -> void:
 	var robo_btn = _botao("Montar Guardião", "MontarRoboButton")
 	robo_btn.pressed.connect(_montar_robo)
 	fileira2.add_child(robo_btn)
+	var lutador_btn = _botao("Montar Guardião Lutador", "MontarLutadorButton")
+	lutador_btn.pressed.connect(func():
+		var oficina = get_node_or_null("/root/Main/OficinaSystem")
+		if oficina:
+			oficina.montar_lutador())
+	fileira2.add_child(lutador_btn)
 	var construir_btn = _botao("Construir +", "ConstruirMaisButton")
 	construir_btn.pressed.connect(func(): _alternar_painel(_construir_panel))
 	fileira2.add_child(construir_btn)
@@ -954,11 +1083,57 @@ func _montar_hud_completa() -> void:
 	_montar_painel_construir()
 	_montar_painel_mochila()
 	_montar_painel_saberes()
+	_montar_painel_tarefas()
+	_montar_painel_desafios()
 	_montar_dialogo()
 	_montar_titulo()
 	_montar_balao_quests()
 	_transformar_painel_lateral()
 	_montar_layout_xp()
+
+func _montar_painel_tarefas() -> void:
+	_tarefas_panel = _painel_central(760, 500)
+	_tarefas_panel.name = "TarefasPanel"
+	var vbox = VBoxContainer.new()
+	_tarefas_panel.add_child(vbox)
+	vbox.add_child(_rotulo("Logistica da Vila - tarefas com prioridade (Guardiao livre pega a maior)", 17))
+	var rolagem = ScrollContainer.new()
+	rolagem.custom_minimum_size = Vector2(720, 380)
+	vbox.add_child(rolagem)
+	_tarefas_label = _rotulo("", 14)
+	_tarefas_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tarefas_label.custom_minimum_size = Vector2(700, 0)
+	rolagem.add_child(_tarefas_label)
+	var fechar = _botao("Fechar", "TarefasFecharButton")
+	fechar.pressed.connect(func(): _tarefas_panel.visible = false)
+	vbox.add_child(fechar)
+
+func _montar_painel_desafios() -> void:
+	_desafios_panel = _painel_central(820, 540)
+	_desafios_panel.name = "DesafiosPanel"
+	var vbox = VBoxContainer.new()
+	_desafios_panel.add_child(vbox)
+	vbox.add_child(_rotulo("Desafios da Clareira - recompensa uma vez so", 17))
+	var rolagem = ScrollContainer.new()
+	rolagem.custom_minimum_size = Vector2(780, 420)
+	vbox.add_child(rolagem)
+	_desafios_label = _rotulo("", 14)
+	_desafios_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_desafios_label.custom_minimum_size = Vector2(760, 0)
+	rolagem.add_child(_desafios_label)
+	var fechar = _botao("Fechar", "DesafiosFecharButton")
+	fechar.pressed.connect(func(): _desafios_panel.visible = false)
+	vbox.add_child(fechar)
+
+func _atualizar_tarefas_desafios() -> void:
+	var logistica = get_node_or_null("/root/Main/LogisticaSystem")
+	if logistica and _tarefas_label:
+		_tarefas_label.text = logistica.tarefas_texto()
+	var desafios = get_node_or_null("/root/Main/DesafiosSystem")
+	if desafios and _desafios_label:
+		_desafios_label.text = desafios.desafios_texto()
+	if desafios and _desafio_label:
+		_desafio_label.text = desafios.proximo_texto()
 
 func _produzir(item_id: String) -> void:
 	var oficina = get_node_or_null("/root/Main/OficinaSystem")
@@ -998,8 +1173,8 @@ func _painel_central(largura: float, altura: float) -> PanelContainer:
 func _montar_painel_ordens() -> void:
 	_ordens_panel = PanelContainer.new()
 	_ordens_panel.name = "OrdensPanel"
-	_ordens_panel.position = Vector2(430, 470)
-	_ordens_panel.size = Vector2(420, 120)
+	_ordens_panel.position = Vector2(300, 430)
+	_ordens_panel.size = Vector2(680, 190)
 	_ordens_panel.add_theme_stylebox_override("panel", _estilo(Color(0.16, 0.24, 0.17, 0.97), 12))
 	_ordens_panel.visible = false
 	add_child(_ordens_panel)
@@ -1007,6 +1182,10 @@ func _montar_painel_ordens() -> void:
 	_ordens_panel.add_child(vbox)
 	_ordens_titulo = _rotulo("Ordens rapidas", 15)
 	vbox.add_child(_ordens_titulo)
+	_ordens_info = _rotulo("", 13)
+	_ordens_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ordens_info.custom_minimum_size = Vector2(650, 34)
+	vbox.add_child(_ordens_info)
 	var hbox = HBoxContainer.new()
 	vbox.add_child(hbox)
 	for par in [["coletar", "[C] Coletar"], ["transportar", "[T] Transportar"], ["guardar", "[G] Guardar"], ["defender", "[D] Defender"]]:
@@ -1014,17 +1193,48 @@ func _montar_painel_ordens() -> void:
 		var ordem_id = par[0]
 		btn.pressed.connect(func(): _aplicar_ordem(ordem_id))
 		hbox.add_child(btn)
+	var hbox_luta = HBoxContainer.new()
+	vbox.add_child(hbox_luta)
+	for par in [["lutar_seguir", "Lutador: Seguir"], ["lutar_proteger", "Lutador: Proteger"],
+			["lutar_cacar", "Lutador: Cacar"]]:
+		var btn_luta = _botao(par[1], "Ordem_" + par[0])
+		btn_luta.custom_minimum_size = Vector2(150, 34)
+		var ordem_luta = par[0]
+		btn_luta.pressed.connect(func(): _aplicar_ordem(ordem_luta))
+		hbox_luta.add_child(btn_luta)
+	var reparar_btn = _botao("Reparar (Essencia)", "Ordem_reparar")
+	reparar_btn.custom_minimum_size = Vector2(170, 34)
+	reparar_btn.pressed.connect(_reparar_guardiao)
+	hbox_luta.add_child(reparar_btn)
 
 func mostrar_ordens(guardiao) -> void:
 	_guardiao_selecionado = guardiao
-	_ordens_titulo.text = "Guardião de Madeira " + guardiao.name + " - ordem: " + guardiao.ordem + " (nível " + str(guardiao.nivel_especializacao()) + ")"
+	var tipo = "Guardiao Lutador" if guardiao.eh_lutador else "Guardiao de Madeira"
+	_ordens_titulo.text = tipo + " " + guardiao.name + " - ordem: " + guardiao.nome_modo() + " (nivel " + str(guardiao.nivel_especializacao()) + ")"
+	var tarefa_txt = "sem tarefa da logistica"
+	if not guardiao._tarefa.is_empty():
+		tarefa_txt = "tarefa: " + str(guardiao._tarefa["descricao"]) + " [P" + str(int(guardiao._tarefa["prioridade"])) + "]"
+	_ordens_info.text = "Vida " + str(guardiao.vida) + "/" + str(guardiao.vida_maxima) + " - estado: " + guardiao.estado_atual() + " - " + tarefa_txt + ". Lutador: Seguir o Espirito, Proteger a clareira ou Cacar nas outras ilhas. Reparo custa " + str(guardiao.custo_reparo()) + " Essencia."
 	_ordens_panel.visible = true
 
 func _aplicar_ordem(ordem_id: String) -> void:
 	if is_instance_valid(_guardiao_selecionado):
+		if ordem_id.begins_with("lutar_") and not _guardiao_selecionado.eh_lutador:
+			var oficina = get_node_or_null("/root/Main/OficinaSystem")
+			if oficina and not oficina.transformar_lutador(_guardiao_selecionado):
+				_ordens_panel.visible = false
+				return
 		_guardiao_selecionado.definir_ordem(ordem_id)
-		_on_aviso_exibido(_guardiao_selecionado.name + " agora vai: " + ordem_id)
+		_on_aviso_exibido(_guardiao_selecionado.name + " agora vai: " + _guardiao_selecionado.nome_modo())
 	_ordens_panel.visible = false
+
+func _reparar_guardiao() -> void:
+	if is_instance_valid(_guardiao_selecionado):
+		if _guardiao_selecionado.reparar():
+			_on_aviso_exibido(_guardiao_selecionado.name + " reparado com Essencia! Vida cheia.")
+		else:
+			_on_aviso_exibido("Reparo precisa de " + str(_guardiao_selecionado.custo_reparo()) + " Essencia (ou a vida ja esta cheia).")
+		mostrar_ordens(_guardiao_selecionado)
 
 func _montar_painel_habilidades() -> void:
 	_hab_panel = _painel_central(860, 430)
@@ -1104,12 +1314,13 @@ func _texto_custo(custo: Dictionary) -> String:
 
 func _atualizar_paineis() -> void:
 	_atualizar_mochila_saberes()
+	_atualizar_tarefas_desafios()
 	var hab_sys = get_node_or_null("/root/Main/HabilidadesSystem")
 	if hab_sys:
 		for id_hab in _hab_botoes.keys():
 			var def = hab_sys.definicoes[id_hab]
 			var estado = "APRENDIDA" if hab_sys.tem(id_hab) else ("custo: " + _texto_custo(def.custo))
-			_hab_botoes[id_hab].text = def.nome + "\n" + def.descricao + "\n" + estado
+			_hab_botoes[id_hab].text = def.nome + "\n" + def.descricao + " [" + hab_sys.bonus_texto(id_hab) + "]\n" + estado
 			_hab_botoes[id_hab].disabled = hab_sys.tem(id_hab)
 	var equip_sys = get_node_or_null("/root/Main/EquipamentosSystem")
 	if equip_sys:
@@ -1200,11 +1411,24 @@ func _montar_painel_mochila() -> void:
 	_mochila_panel.name = "MochilaPanel"
 	var vbox = VBoxContainer.new()
 	_mochila_panel.add_child(vbox)
-	vbox.add_child(_rotulo("Mochila do Espírito - preparar e usar poções, sopa, bolo e flechas", 17))
+	vbox.add_child(_rotulo("Mochila do Espírito (5 slots no início) - upgrades de mochila, poções, sopa, bolo e flechas", 17))
 	_inventario_label = _rotulo("", 12)
 	_inventario_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_inventario_label.custom_minimum_size = Vector2(840, 54)
 	vbox.add_child(_inventario_label)
+	if _inventario:
+		for upgrade_id in _inventario.UPGRADES_MOCHILA.keys():
+			var def_u = _inventario.UPGRADES_MOCHILA[upgrade_id]
+			var btn_u = _botao(str(def_u["nome"]) + " (+" + str(def_u["bonus"]) + " slots)", "Upgrade_" + upgrade_id)
+			btn_u.custom_minimum_size = Vector2(640, 40)
+			btn_u.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			var id_u = upgrade_id
+			btn_u.pressed.connect(func():
+				if _inventario and _inventario.comprar_upgrade_mochila(id_u):
+					_on_aviso_exibido("Nova mochila equipada! Agora sao " + str(_inventario.slots_mochila()) + " slots.")
+				_atualizar_paineis())
+			vbox.add_child(btn_u)
+			_mochila_botoes[upgrade_id] = [btn_u, null]
 	var consumiveis = get_node_or_null("/root/Main/ConsumiveisSystem")
 	if consumiveis:
 		for id_consumivel in consumiveis.IDS:
@@ -1289,6 +1513,18 @@ func _atualizar_mochila_saberes() -> void:
 			if qtd > 0:
 				partes.append(nomes[res_id] + ": " + str(qtd))
 		_inventario_label.text = "Inventário: " + (", ".join(partes) if not partes.is_empty() else "vazio - colete na Clareira!")
+	if _inventario:
+		for upgrade_id in _inventario.UPGRADES_MOCHILA.keys():
+			if _mochila_botoes.has(upgrade_id):
+				var def_u = _inventario.UPGRADES_MOCHILA[upgrade_id]
+				var btn_u = _mochila_botoes[upgrade_id][0]
+				if _inventario.tem_upgrade_mochila(upgrade_id):
+					btn_u.text = str(def_u["nome"]) + " (+" + str(def_u["bonus"]) + " slots) - equipada"
+					btn_u.disabled = true
+				else:
+					var onde = " na Oficina" if str(def_u.get("requer", "")) == "oficina" else ""
+					btn_u.text = str(def_u["nome"]) + " (+" + str(def_u["bonus"]) + " slots): " + _texto_custo(def_u["custo"]) + onde
+					btn_u.disabled = not _inventario.pode_comprar_upgrade_mochila(upgrade_id)
 	var consumiveis = get_node_or_null("/root/Main/ConsumiveisSystem")
 	if consumiveis:
 		for id_consumivel in consumiveis.IDS:
@@ -1313,7 +1549,7 @@ func _atualizar_mochila_saberes() -> void:
 		for id_tec in _saberes_botoes.keys():
 			var def = tec_sys.definicoes[id_tec]
 			var estado = "APRENDIDO" if tec_sys.pesquisada(id_tec) else ("custo: " + _texto_custo(tec_sys.custo_efetivo(id_tec)))
-			_saberes_botoes[id_tec].text = def.nome + " - " + def.efeito + " [" + estado + "]"
+			_saberes_botoes[id_tec].text = def.nome + " - " + tec_sys.bonus_texto(id_tec) + " [" + estado + "]"
 			_saberes_botoes[id_tec].disabled = tec_sys.pesquisada(id_tec)
 
 func _montar_dialogo() -> void:
@@ -1396,6 +1632,12 @@ func _montar_balao_quests() -> void:
 	luma_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	luma_label.add_theme_color_override("font_color", Color(1.0, 0.95, 0.7))
 	vbox.add_child(luma_label)
+	_desafio_label = _rotulo("", 12)
+	_desafio_label.name = "DesafioLabel"
+	_desafio_label.custom_minimum_size = Vector2(404, 0)
+	_desafio_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_desafio_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.55))
+	vbox.add_child(_desafio_label)
 	# Avisos temporarios tambem em balao, some sozinho.
 	_aviso_balao = PanelContainer.new()
 	_aviso_balao.name = "BalaoAviso"
@@ -1550,6 +1792,9 @@ var _hotbar_qtd: Dictionary = {}
 var _hotbar_box: HBoxContainer
 var _auto_coleta_label: Label
 var _mochila_assinatura: String = ""
+var _slot_selecionado: int = -1
+var _slot_opcoes: PanelContainer
+var _slot_opcoes_vbox: VBoxContainer
 var _arma_label: Label
 var _prompt_label: Label
 var _prompt_balao: PanelContainer
@@ -1573,15 +1818,15 @@ func _barra(cor: Color, largura: float, altura: float) -> ProgressBar:
 
 func _botao_icone(tipo_icone: String, cor: Color, texto: String, nome: String) -> Button:
 	var btn = _botao("", nome)
-	btn.custom_minimum_size = Vector2(56, 56)
-	btn.size = Vector2(56, 56)
+	btn.custom_minimum_size = Vector2(56, 48)
+	btn.size = Vector2(56, 48)
 	btn.tooltip_text = texto
 	var icone = _IconeDesenhado.new(tipo_icone, cor)
-	icone.position = Vector2(13, 1)
-	icone.size = Vector2(30, 30)
+	icone.position = Vector2(16, 0)
+	icone.size = Vector2(24, 24)
 	btn.add_child(icone)
 	var rotulo = _rotulo(texto, 10)
-	rotulo.position = Vector2(0, 34)
+	rotulo.position = Vector2(0, 27)
 	rotulo.size = Vector2(56, 18)
 	rotulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	btn.add_child(rotulo)
@@ -1653,7 +1898,7 @@ func _montar_layout_xp() -> void:
 	_coluna_icones = VBoxContainer.new()
 	_coluna_icones.name = "ColunaIcones"
 	_coluna_icones.position = Vector2(8, 112)
-	_coluna_icones.add_theme_constant_override("separation", 6)
+	_coluna_icones.add_theme_constant_override("separation", 4)
 	add_child(_coluna_icones)
 	var entradas = [
 		["missoes", Color(0.6, 0.45, 0.25), "Missões", "IconeMissoes"],
@@ -1662,6 +1907,8 @@ func _montar_layout_xp() -> void:
 		["equipamentos", Color(0.7, 0.75, 0.85), "Equip.", "IconeEquipamentos"],
 		["saberes", Color(0.85, 0.65, 0.3), "Saberes", "IconeSaberes"],
 		["ilhas", Color(0.4, 0.75, 0.5), "Ilhas", "IconeIlhas"],
+		["missoes", Color(0.55, 0.75, 0.85), "Tarefas", "IconeTarefas"],
+		["saberes", Color(0.95, 0.7, 0.4), "Desafios", "IconeDesafios"],
 		["ajuda", Color(0.95, 0.85, 0.5), "Ajuda", "IconeAjuda"],
 	]
 	for entrada in entradas:
@@ -1776,6 +2023,12 @@ func _abrir_pelo_icone(nome_icone: String) -> void:
 		"IconeIlhas":
 			_alternar_painel(_ilhas_panel)
 			_atualizar_painel_ilhas()
+		"IconeTarefas":
+			_alternar_painel(_tarefas_panel)
+			_atualizar_tarefas_desafios()
+		"IconeDesafios":
+			_alternar_painel(_desafios_panel)
+			_atualizar_tarefas_desafios()
 		"IconeAjuda":
 			_alternar_painel(_ajuda_panel)
 
@@ -1816,7 +2069,7 @@ func _montar_painel_ajuda() -> void:
 	var vbox = VBoxContainer.new()
 	_ajuda_panel.add_child(vbox)
 	vbox.add_child(_rotulo("Como jogar", 18))
-	var texto = _rotulo("WASD/setas ou analógico: andar\nClique: ir, coletar e atacar\nE ou botão A perto das coisas: opção contextual (falar, queimar na Fogueira, montar, colher); segurar E move a construção\nX do controle: coletar/atacar perto\nY: construções por categoria e nível\nLB: trocar a arma equipada\n\nVocê respira Essência: o Fôlego desce longe da Fogueira. Queime Comida na Fogueira para virar Essência.\nA barra dourada no topo é o XP: coletar, construir, completar objetivo e derrotar sombra enchem; subir de nível libera ponto para a Árvore do Espírito (ícone da árvore à esquerda).\nC liga/desliga a auto-coleta. A barra de baixo é a mochila: slots por tipo de item, item novo sem slot fica no chão. Luma, a fadinha, coleta pertinho de você respeitando a mochila. Guardiões, depois, coletam pela floresta toda e entregam no Celeiro.", 14)
+	var texto = _rotulo("WASD/setas ou analógico: andar\nClique: ir, coletar e atacar\nE ou botão A perto das coisas: opção contextual (falar, queimar na Fogueira, montar, colher); segurar E move a construção\nX do controle: coletar/atacar perto\nY: construções por categoria e nível\nLB: trocar a arma equipada\n\nVocê respira Essência: o Fôlego desce longe da Fogueira. Queime Comida na Fogueira para virar Essência.\nA barra dourada no topo é o XP: coletar, construir, completar objetivo e derrotar sombra enchem; subir de nível libera ponto para a Árvore do Espírito (ícone da árvore à esquerda).\nC liga/desliga a auto-coleta. A barra de baixo é a mochila: começa com só 5 slots por tipo de item, item novo sem slot fica no chão; mais slots só com upgrades de mochila (Fibra, Couro de Casca, Viajante), Cartografia e Raiz I. Luma, a fadinha, coleta pertinho de você respeitando a mochila. Guardiões, depois, coletam pela floresta toda e entregam no Celeiro.\n\nLogistica: Guardioes livres pegam a tarefa de maior prioridade (icone Tarefas). Guardiao Lutador segue, protege a clareira ou caca nas outras ilhas - clique nele para modos e reparo com Essencia. Comedouro atrai criaturas que coletam, comem e produzem Adubo para a Horta. Duas Estacoes do Tronco Flutuante ligam Celeiros/ilhas com transporte automatico. Desafios (icone Desafios) pagam recompensa uma vez so.", 14)
 	texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texto.custom_minimum_size = Vector2(600, 360)
 	vbox.add_child(texto)
@@ -1895,15 +2148,19 @@ func _on_mochila_cheia(item_id: String) -> void:
 	if agora - _timer_mochila_cheia < 2.0:
 		return
 	_timer_mochila_cheia = agora
-	_on_aviso_exibido("Mochila cheia! Sem slot para " + _nome_item(item_id) + " — use, venda ou amplie a mochila (Celeiro/Baú).")
+	_on_aviso_exibido("Mochila cheia! Sem slot para " + _nome_item(item_id) + " — use, venda ou amplie a mochila com um upgrade (painel da Mochila).")
 
 func _atualizar_mochila() -> void:
 	if not _inventario or not _hotbar_box:
 		return
 	if _auto_coleta_label:
-		_auto_coleta_label.text = "AUTO COLETA DE ITENS  [C] " + ("LIGADO" if _inventario.auto_coleta() else "DESLIGADO") + "   ·   Mochila %d/%d tipos" % [_inventario.tipos_na_mochila().size(), _inventario.slots_mochila()]
+		var detalhe = _inventario.detalhe_slots_mochila()
+		var extra = ""
+		if detalhe["acima_da_capacidade"]:
+			extra = " (save antigo: itens preservados; guarde/jogue fora ate caber)"
+		_auto_coleta_label.text = "AUTO COLETA DE ITENS  [C] " + ("LIGADO" if _inventario.auto_coleta() else "DESLIGADO") + "   ·   %s %d/%d tipos (%s)%s" % [_inventario.nome_mochila(), detalhe["ocupados"], detalhe["total"], detalhe["texto"], extra]
 	var tipos = _inventario.tipos_na_mochila()
-	var assinatura = ",".join(tipos) + "|" + str(_inventario.slots_mochila())
+	var assinatura = ",".join(tipos) + "|" + str(_inventario.slots_mochila_exibidos()) + "/" + str(_inventario.slots_mochila()) + "|sel" + str(_slot_selecionado)
 	for tipo in tipos:
 		assinatura += "|" + tipo + "=" + str(_inventario.consultar(tipo))
 	if assinatura == _mochila_assinatura:
@@ -1913,12 +2170,17 @@ func _atualizar_mochila() -> void:
 		filho.get_parent().remove_child(filho)
 		filho.free()
 	_hotbar_qtd.clear()
-	var slots = mini(_inventario.slots_mochila(), 14)
+	var slots = _inventario.slots_mochila_exibidos()
 	_hotbar_box.position.x = 640.0 - float(slots * 66) / 2.0
 	for i in slots:
-		var slot = PanelContainer.new()
+		var slot = Button.new()
 		slot.custom_minimum_size = Vector2(60, 60)
-		slot.add_theme_stylebox_override("panel", _estilo(Color(0.2, 0.16, 0.11, 0.92), 10))
+		slot.focus_mode = Control.FOCUS_NONE
+		var cor_slot = Color(0.45, 0.36, 0.14, 0.98) if i == _slot_selecionado else Color(0.2, 0.16, 0.11, 0.92)
+		for estado in ["normal", "hover", "pressed", "focus"]:
+			slot.add_theme_stylebox_override(estado, _estilo(cor_slot, 10))
+		var indice_slot = i
+		slot.pressed.connect(func(): selecionar_slot(indice_slot))
 		_hotbar_box.add_child(slot)
 		if i < tipos.size():
 			var item_id = str(tipos[i])
@@ -1939,6 +2201,111 @@ func _atualizar_mochila() -> void:
 			qtd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			miolo.add_child(qtd)
 			_hotbar_qtd[item_id] = qtd
+
+## Selecionar slot da mochila (clique, teclas 1-9, [ ]): destaca e
+## mostra nome/quantidade + Jogar fora, Usar/Comer, Guardar no Celeiro.
+func selecionar_slot(indice: int) -> void:
+	if not _inventario:
+		return
+	var tipos = _inventario.tipos_na_mochila()
+	if indice < 0 or indice >= tipos.size():
+		_slot_selecionado = -1
+		if _slot_opcoes:
+			_slot_opcoes.visible = false
+		_mochila_assinatura = ""
+		_atualizar_mochila()
+		return
+	_slot_selecionado = indice
+	_mochila_assinatura = ""
+	_atualizar_mochila()
+	_mostrar_opcoes_slot()
+
+func item_slot_selecionado() -> String:
+	if not _inventario or _slot_selecionado < 0:
+		return ""
+	var tipos = _inventario.tipos_na_mochila()
+	return str(tipos[_slot_selecionado]) if _slot_selecionado < tipos.size() else ""
+
+func _perto_do_celeiro() -> bool:
+	var player = get_node_or_null("/root/Main/Player")
+	var main = get_node_or_null("/root/Main")
+	if not player or not main:
+		return false
+	for c in main.get_children():
+		if c.get("building_id") in ["deposito", "celeiro", "bau_grande"] and player.global_position.distance_to(c.global_position) < 200.0:
+			return true
+	return false
+
+func _mostrar_opcoes_slot() -> void:
+	var item_id = item_slot_selecionado()
+	if item_id == "":
+		return
+	if not _slot_opcoes:
+		_slot_opcoes = PanelContainer.new()
+		_slot_opcoes.name = "SlotOpcoesPanel"
+		_slot_opcoes.add_theme_stylebox_override("panel", _estilo(Color(0.16, 0.12, 0.08, 0.96), 12))
+		_slot_opcoes.position = Vector2(490, 375)
+		_slot_opcoes.size = Vector2(300, 195)
+		add_child(_slot_opcoes)
+		_slot_opcoes_vbox = VBoxContainer.new()
+		_slot_opcoes.add_child(_slot_opcoes_vbox)
+	for filho in _slot_opcoes_vbox.get_children():
+		filho.get_parent().remove_child(filho)
+		filho.free()
+	_slot_opcoes_vbox.add_child(_rotulo(_nome_item(item_id) + " x" + str(_inventario.consultar(item_id)), 16))
+	var btn_fora1 = _botao("Jogar fora 1", "SlotJogarFora1")
+	btn_fora1.pressed.connect(func(): jogar_fora_selecionado(1))
+	_slot_opcoes_vbox.add_child(btn_fora1)
+	var btn_fora_tudo = _botao("Jogar fora a pilha", "SlotJogarForaTudo")
+	btn_fora_tudo.pressed.connect(func(): jogar_fora_selecionado(9999))
+	_slot_opcoes_vbox.add_child(btn_fora_tudo)
+	if item_id == "comida" or item_id in ["pocao_vida", "pocao_folego", "sopa_cogumelo", "bolo_mel", "flechas_cristal"]:
+		var btn_usar = _botao("Usar / Comer", "SlotUsar")
+		btn_usar.pressed.connect(func(): usar_selecionado())
+		_slot_opcoes_vbox.add_child(btn_usar)
+	var btn_guardar = _botao("Guardar no Celeiro", "SlotGuardarCeleiro")
+	btn_guardar.disabled = not _perto_do_celeiro() or not _inventario.pode_guardar_celeiro(item_id)
+	btn_guardar.pressed.connect(func():
+		_inventario.guardar_no_celeiro(item_id, _inventario.consultar(item_id))
+		selecionar_slot(-1))
+	_slot_opcoes_vbox.add_child(btn_guardar)
+	_slot_opcoes.visible = true
+
+func jogar_fora_selecionado(qtd: int) -> bool:
+	var item_id = item_slot_selecionado()
+	var player = get_node_or_null("/root/Main/Player")
+	if item_id == "" or not player:
+		return false
+	var ok = _inventario.jogar_fora(item_id, qtd, player.global_position + Vector2(0, 44))
+	if ok:
+		_on_aviso_exibido("Jogou fora " + _nome_item(item_id) + " — ficou no chão, dá pra pegar de novo.")
+		if _inventario.consultar(item_id) <= 0:
+			selecionar_slot(-1)
+		else:
+			_mochila_assinatura = ""
+			_atualizar_mochila()
+			_mostrar_opcoes_slot()
+	return ok
+
+func usar_selecionado() -> bool:
+	var item_id = item_slot_selecionado()
+	if item_id == "comida" and _inventario.consultar("comida") > 0:
+		_inventario.remover("comida", 1)
+		var player = get_node_or_null("/root/Main/Player")
+		if player:
+			player.folego = minf(player.folego + 20.0, player.folego_maximo())
+		_on_aviso_exibido("Comeu 1 Comida: +20 de Fôlego.")
+		_mochila_assinatura = ""
+		_atualizar_mochila()
+		_mostrar_opcoes_slot()
+		return true
+	var consumiveis = get_node_or_null("/root/Main/ConsumiveisSystem")
+	if consumiveis and consumiveis.usar(item_id):
+		_mochila_assinatura = ""
+		_atualizar_mochila()
+		_mostrar_opcoes_slot()
+		return true
+	return false
 
 func _atualizar_layout_xp() -> void:
 	if not _xp_barra:

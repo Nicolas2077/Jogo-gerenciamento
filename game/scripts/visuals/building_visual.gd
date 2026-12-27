@@ -101,7 +101,7 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(-11, 8), Vector2(0, -26 * pulso), Vector2(11, 8)]), Color(1.0, 0.58, 0.2, 0.95))
 		draw_colored_polygon(PackedVector2Array([Vector2(-6, 8), Vector2(0, -15 * pulso), Vector2(6, 8)]), Color(1.0, 0.85, 0.4, 1))
 		draw_circle(Vector2(0, -2), 16, Color(1.0, 0.75, 0.3, 0.18))
-	elif building_id in ["apiario", "estufa", "poco", "porto_pesca", "torre_vigia", "muralha", "forno", "forja", "celeiro", "biblioteca", "laboratorio", "bau_grande", "estabulo_guardioes"]:
+	elif building_id in ["apiario", "estufa", "poco", "porto_pesca", "torre_vigia", "muralha", "forno", "forja", "celeiro", "biblioteca", "laboratorio", "bau_grande", "estabulo_guardioes", "comedouro", "tronco_flutuante"]:
 		# Construcoes novas: base de madeira/pedra na cor dos dados +
 		# simbolo simples do papel (telhado, circulo ou grade).
 		draw_rect(Rect2(offset + Vector2(3, 3), Vector2(w, h)), Color(0, 0, 0, 0.3))
@@ -119,6 +119,20 @@ func _draw() -> void:
 		elif building_id == "poco":
 			draw_circle(Vector2(0, 4), 18, Color(0.5, 0.52, 0.55, 1))
 			draw_circle(Vector2(0, 4), 12, Color(0.35, 0.65, 0.95, 1))
+		elif building_id == "comedouro":
+			draw_rect(Rect2(offset + Vector2(8, h - 26), Vector2(w - 16, 14)), Color(0.42, 0.3, 0.18, 1))
+			for i in range(4):
+				draw_circle(offset + Vector2(16 + i * 14, h - 28), 6, Color(0.9, 0.45, 0.3, 1))
+			draw_circle(Vector2(-14, h / 2 + 8), 3, Color(0.3, 0.22, 0.14, 1))
+			draw_circle(Vector2(10, h / 2 + 12), 3, Color(0.3, 0.22, 0.14, 1))
+		elif building_id == "tronco_flutuante":
+			draw_circle(Vector2(0, 8), 30, Color(0.55, 0.9, 0.75, 0.22))
+			draw_rect(Rect2(-30, -8, 60, 18), Color(0.5, 0.36, 0.2, 1))
+			draw_circle(Vector2(-30, 1), 9, Color(0.72, 0.55, 0.34, 1))
+			draw_circle(Vector2(30, 1), 9, Color(0.72, 0.55, 0.34, 1))
+			draw_line(Vector2(-24, -8), Vector2(-24, -30), Color(0.42, 0.3, 0.18, 1), 5.0)
+			draw_line(Vector2(24, -8), Vector2(24, -30), Color(0.42, 0.3, 0.18, 1), 5.0)
+			draw_circle(Vector2(0, -34), 6, Color(0.55, 0.9, 0.75, 1))
 		elif building_id == "torre_vigia":
 			draw_rect(Rect2(-8, -34, 16, 34), Color(0.5, 0.38, 0.25, 1))
 			draw_circle(Vector2(0, -38), 7, Color(0.95, 0.8, 0.4, 1))

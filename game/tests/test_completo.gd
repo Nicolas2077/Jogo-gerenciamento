@@ -134,6 +134,19 @@ func _process(delta: float) -> bool:
 			if not _ok(IlhaSystemScript.tem_ponte(_main), "Teste 4 - Ponte de Raizes pelo menu"):
 				return false
 			_player.global_position = Vector2(1500, 360)
+			# Mochila inicial tem 5 slots: libera espaco jogando fora um
+			# tipo dispensavel, como o jogador faria, antes de pegar Ferro.
+			while not _inv.pode_pegar("ferro"):
+				var liberou = false
+				for tipo in _inv.tipos_na_mochila():
+					if tipo not in ["wood", "stone", "essencia"]:
+						_inv.jogar_fora(tipo, _inv.consultar(tipo), _player.global_position)
+						liberou = true
+						break
+				if not liberou:
+					break
+			if not _ok(_inv.pode_pegar("ferro"), "Teste 4b - Slot da mochila liberado para o Ferro"):
+				return false
 			var ferro = _recurso("ferro")
 			_player.global_position = ferro.global_position + Vector2(-70, 0)
 			_player.handle_click(ferro.global_position)
@@ -301,6 +314,16 @@ func _process(delta: float) -> bool:
 				if not _ok(_player.vida < _vida_antes, "Teste bosque %d - inimigo persegue e ataca" % _ilha_atual):
 					return false
 				var drop_id = _inimigo.definicao.drop.keys()[0]
+				# Mochila de 5 slots: libera espaco pro drop, como jogador.
+				while not _inv.pode_pegar(drop_id):
+					var liberou = false
+					for tipo in _inv.tipos_na_mochila():
+						if tipo != drop_id and tipo != "essencia":
+							_inv.jogar_fora(tipo, _inv.consultar(tipo), _player.global_position)
+							liberou = true
+							break
+					if not liberou:
+						break
 				var drop_antes = _inv.consultar(drop_id)
 				_inimigo.receber_dano(9999)
 				_stage = 12
@@ -312,9 +335,14 @@ func _process(delta: float) -> bool:
 				return false
 			return false
 		12:
-			if _timer < 0.4:
-				return false
 			var drop_id = str(_main.get_meta("drop_id"))
+			# Drop cai no chao: anda ate ele e a auto-coleta pega (ate 6s).
+			if _inv.consultar(drop_id) <= _essencia_antes and _timer < 6.0:
+				for item in get_nodes_in_group("itens_chao"):
+					if item.get("item_id") == drop_id:
+						_player.global_position = item.global_position
+						break
+				return false
 			if not _ok(_inv.consultar(drop_id) > _essencia_antes, "Teste bosque %d - inimigo dropou %s" % [_ilha_atual, drop_id]):
 				return false
 			_player.vida = _player.vida_maxima

@@ -9,6 +9,19 @@ extends Node2D
 var _def = null
 var _tempo: float = 0.0
 var _indice_ambiente: int = 0
+var _timer_redesenho: float = 0.0
+
+## Performance: redesenhar so na tela e em ritmo de animacao (12 fps),
+## nao todo frame. Fora da tela o visual fica congelado sem custo.
+func _redesenhar_se_visivel(delta: float, intervalo: float = 0.083) -> void:
+	_timer_redesenho -= delta
+	if _timer_redesenho > 0.0:
+		return
+	_timer_redesenho = intervalo
+	var tela = get_viewport_rect().grow(160.0)
+	if tela.has_point(get_canvas_transform() * global_position):
+		queue_redraw()
+
 
 func _ready() -> void:
 	add_to_group("npcs")
@@ -16,7 +29,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_tempo += delta
-	queue_redraw()
+	_redesenhar_se_visivel(delta)
 
 func _fala_ambiente() -> String:
 	if not _def or _def.falas_ambiente.is_empty():
@@ -96,6 +109,14 @@ func _draw() -> void:
 		_:
 			draw_rect(Rect2(-10, -8 + bob, 20, 26), cor)
 			draw_circle(Vector2(0, -18 + bob), 9, Color(0.95, 0.8, 0.62, 1))
+	if npc_id != "arvore_ancia":
+		# Olhinhos, bochechas e contorno da cabeca: leitura fofa padrao.
+		draw_arc(Vector2(0, -18 + bob), 9.5, 0, TAU, 20, Color(0.3, 0.2, 0.12, 0.9), 1.8)
+		draw_circle(Vector2(-3.5, -18 + bob), 1.7, Color(0.15, 0.12, 0.1, 1))
+		draw_circle(Vector2(3.5, -18 + bob), 1.7, Color(0.15, 0.12, 0.1, 1))
+		draw_circle(Vector2(-6.5, -14.5 + bob), 2.4, Color(1.0, 0.65, 0.6, 0.7))
+		draw_circle(Vector2(6.5, -14.5 + bob), 2.4, Color(1.0, 0.65, 0.6, 0.7))
+		draw_arc(Vector2(0, -15 + bob), 3.2, 0.15 * PI, 0.85 * PI, 10, Color(0.4, 0.25, 0.15, 1), 1.6)
 	# Nome + "!" de missao + fala ambiente
 	var fonte = ThemeDB.fallback_font
 	var nome = _def.nome if _def else npc_id

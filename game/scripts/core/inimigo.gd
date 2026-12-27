@@ -1,6 +1,7 @@
 extends CharacterBody2D
 class_name Inimigo
 const IlhaSystemScript = preload("res://scripts/systems/ilha_sistema.gd")
+const MaquinaEstados = preload("res://scripts/systems/maquina_estados.gd")
 
 ## Sombra da floresta: persegue a chama ou o Guardiao mais perto,
 ## ataca tirando vida. Ao morrer, dropa os recursos dos dados.
@@ -19,10 +20,39 @@ var _cooldown_cuspe: float = 0.0
 var _alvo: Node2D = null
 var _cooldown: float = 0.0
 var _morto: bool = false
+var maquina = MaquinaEstados.new("vagando")
+var comportamento: String = "agressivo"
+var origem: Vector2 = Vector2.ZERO
+var _ameacas: Dictionary = {}
+var _timer_patrolha: float = 0.0
+var _destino_patrolha: Vector2 = Vector2.ZERO
+
+func estado_atual() -> String:
+	return maquina.atual
+
+func definir_estado(novo_estado: String) -> bool:
+	return maquina.definir(novo_estado)
+
+func registrar_ameaca(alvo, qtd: float) -> void:
+	if alvo == null or not is_instance_valid(alvo):
+		return
+	_ameacas[alvo] = float(_ameacas.get(alvo, 0.0)) + qtd
+
+func ameaca_de(alvo) -> float:
+	return float(_ameacas.get(alvo, 0.0))
+
+func alvo_atual():
+	return _alvo
 
 func aplicar_definicao(def) -> void:
 	definicao = def
 	tipo_id = def.id
+	if tipo_id in ["cogumelo_ambulante", "sapo_venenoso"]:
+		comportamento = "passivo"
+	elif tipo_id in ["javali_corrompido", "corvo_sombra"]:
+		comportamento = "passivo_agressivo"
+	else:
+		comportamento = "agressivo"
 	vida_maxima = def.vida_maxima
 	vida = def.vida_maxima
 	dano = def.dano
@@ -34,6 +64,8 @@ func _ready() -> void:
 		if def:
 			aplicar_definicao(def)
 	vida = vida_maxima
+	origem = global_position
+	_destino_patrolha = origem
 	add_to_group("inimigos")
 	if not get_node_or_null("InimigoVisual"):
 		var visual = Node2D.new()
@@ -51,11 +83,14 @@ func _ready() -> void:
 func get_speed() -> float:
 	return speed
 
-func receber_dano(qtd: int) -> void:
+func receber_dano(qtd: int, atacante = null) -> void:
 	if _morto:
 		return
 	vida -= qtd
+	if atacante != null:
+		registrar_ameaca(atacante, float(qtd) * 2.0)
 	if vida <= 0:
+		definir_estado("caido")
 		_morrer()
 
 func _morrer() -> void:
@@ -73,10 +108,14 @@ func _morrer() -> void:
 			if eh_chefe:
 				inventario.pegar_ou_chao("cristal", 3, global_position)
 				inventario.pegar_ou_chao("essencia", 3, global_position)
+				inventario.adicionar("sombras_derrotadas", 1)
 				inventario.adicionar("chefe_derrotado", 1)
 				if has_meta("chefe_final"):
 					inventario.adicionar("chefe_final_derrotado", 1)
 					inventario.pegar_ou_chao("essencia_concentrada", 3, global_position)
+		var inv_contador = main.get_node_or_null("InventarioSystem")
+		if inv_contador and not eh_chefe:
+			inv_contador.adicionar("sombras_derrotadas", 1)
 		var xp_sys = main.get_node_or_null("XpSystem")
 		if xp_sys:
 			xp_sys.ganhar(40 if eh_chefe else 8, "sombra")
@@ -88,31 +127,54 @@ func _morrer() -> void:
 func _physics_process(delta: float) -> void:
 	if _morto:
 		return
+	maquina.avancar(delta)
 	_cooldown = maxf(_cooldown - delta, 0.0)
+	_cooldown_cuspe = maxf(_cooldown_cuspe - delta, 0.0)
+	for alvo_ameaca in _ameacas.keys():
+		if not is_instance_valid(alvo_ameaca):
+			_ameacas.erase(alvo_ameaca)
+		else:
+			_ameacas[alvo_ameaca] = maxf(float(_ameacas[alvo_ameaca]) - delta * 1.5, 0.0)
+			if float(_ameacas[alvo_ameaca]) <= 0.0:
+				_ameacas.erase(alvo_ameaca)
+	_alvo = _procurar_alvo()
 	if not is_instance_valid(_alvo):
-		_alvo = _procurar_alvo()
-	if not is_instance_valid(_alvo):
-		velocity = Vector2.ZERO
+		var dist_origem = global_position.distance_to(origem)
+		if dist_origem > 90.0:
+			definir_estado("voltando")
+			_mover_para(origem, delta)
+		else:
+			definir_estado("vagando")
+			_timer_patrolha -= delta
+			if _timer_patrolha <= 0.0:
+				_timer_patrolha = randf_range(2.5, 5.0)
+				_destino_patrolha = origem + Vector2(randf_range(-130, 130), randf_range(-90, 90))
+			if global_position.distance_to(_destino_patrolha) > 24.0:
+				_mover_para(_destino_patrolha, delta)
+			else:
+				velocity = Vector2.ZERO
 		return
 	var dist = global_position.distance_to(_alvo.global_position)
-	_cooldown_cuspe = maxf(_cooldown_cuspe - delta, 0.0)
 	if definicao and definicao.cospe and dist > alcance_ataque and dist <= definicao.alcance_cuspe:
+		definir_estado("atacando")
 		velocity = Vector2.ZERO
 		if _cooldown_cuspe <= 0.0:
 			_cooldown_cuspe = 2.0
 			if _alvo.has_method("receber_dano"):
-				_alvo.receber_dano(dano)
+				_alvo.receber_dano(dano, self)
 		return
 	if dist <= alcance_ataque:
+		definir_estado("atacando")
 		velocity = Vector2.ZERO
 		if _cooldown <= 0.0:
 			_cooldown = intervalo_ataque
 			if _alvo.has_method("receber_dano"):
-				_alvo.receber_dano(dano)
+				_alvo.receber_dano(dano, self)
 		return
-	# Persegue; atravessando a agua, passa pela faixa da Ponte
-	# (sem Ponte a parede da agua barra, como barra todo mundo).
-	var destino = _alvo.global_position
+	definir_estado("perseguindo")
+	_mover_para(_alvo.global_position, delta)
+
+func _mover_para(destino: Vector2, _delta: float) -> void:
 	var main = get_tree().get_root().find_child("Main", true, false)
 	var rota = IlhaSystemScript.rota_com_pontes(global_position, destino, IlhaSystemScript.pontes_estado(main))
 	var ponto = rota[0] if rota.size() > 0 else destino
@@ -133,8 +195,25 @@ func _procurar_alvo() -> Node2D:
 	for w in get_tree().get_nodes_in_group("workers"):
 		if is_instance_valid(w):
 			candidatos.append(w)
+	for criatura in get_tree().get_nodes_in_group("criaturas"):
+		if is_instance_valid(criatura):
+			candidatos.append(criatura)
+	var melhor_ameaca: Node2D = null
+	var maior_ameaca = 0.0
+	for c in candidatos:
+		var ameaca = ameaca_de(c)
+		if ameaca > maior_ameaca and global_position.distance_to(c.global_position) < 760.0:
+			maior_ameaca = ameaca
+			melhor_ameaca = c
+	if melhor_ameaca:
+		return melhor_ameaca
+	if comportamento == "passivo":
+		return null
+	var raio_aggro = 150.0 if comportamento == "passivo_agressivo" else 430.0
+	if eh_chefe:
+		raio_aggro = 620.0
 	var melhor: Node2D = null
-	var menor = INF
+	var menor = raio_aggro
 	for c in candidatos:
 		var d = global_position.distance_to(c.global_position)
 		if d < menor:

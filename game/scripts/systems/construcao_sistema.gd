@@ -8,7 +8,7 @@ signal aviso_exibido(mensagem: String)
 const IDS_CONSTRUCOES := ["casa", "deposito", "fazenda", "fogueira", "ponte", "serraria",
 	"pedreira", "moinho", "oficina", "forno", "forja", "celeiro", "estufa", "apiario",
 	"porto_pesca", "torre_vigia", "muralha", "tocha", "poco", "altar_chama", "biblioteca",
-	"laboratorio", "bau_grande", "estabulo_guardioes",
+	"laboratorio", "bau_grande", "estabulo_guardioes", "comedouro", "tronco_flutuante",
 	"ponte2", "ponte3", "ponte4", "ponte5"]
 
 var building_definitions: Dictionary = {}
@@ -61,6 +61,11 @@ func iniciar_modo_construcao(building_id: String) -> void:
 					tem_serraria = true
 		if not tem_serraria or not IlhaSystemScript.tem_ponte(main_gate):
 			emit_signal("aviso_exibido", "O Atelie dos Guardioes e conquista de progressao: precisa da Serra do Tronco e da Ponte de Raizes!")
+			return
+	if building_id == "tronco_flutuante":
+		var tec_log = main_gate.get_node_or_null("TecnologiaSystem") if main_gate else null
+		if not tec_log or not tec_log.pesquisada("logistica_viva"):
+			emit_signal("aviso_exibido", "A Estacao do Tronco Flutuante exige o saber Logistica Viva (painel de Saberes)!")
 			return
 	if not _tem_recursos(def):
 		emit_signal("aviso_exibido", "Recursos insuficientes para construir " + def.nome)

@@ -2,8 +2,22 @@ extends Node2D
 
 ## Legado sem uso: a Arvore Ancia usa npc_visual.gd.
 
-func _process(_delta: float) -> void:
-	queue_redraw()
+
+var _timer_redesenho: float = 0.0
+
+## Performance: redesenhar so na tela e em ritmo de animacao (12 fps),
+## nao todo frame. Fora da tela o visual fica congelado sem custo.
+func _redesenhar_se_visivel(delta: float, intervalo: float = 0.083) -> void:
+	_timer_redesenho -= delta
+	if _timer_redesenho > 0.0:
+		return
+	_timer_redesenho = intervalo
+	var tela = get_viewport_rect().grow(160.0)
+	if tela.has_point(get_canvas_transform() * global_position):
+		queue_redraw()
+
+func _process(delta: float) -> void:
+	_redesenhar_se_visivel(delta)
 
 func _draw() -> void:
 	draw_circle(Vector2(0, 16), 15, Color(0, 0, 0, 0.3))

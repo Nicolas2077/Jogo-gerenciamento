@@ -6,7 +6,10 @@ extends Node2D
 ## sozinhos pela floresta inteira) e fala em balãozinho nos
 ## momentos-chave. Sem class_name: nada de depender do cache.
 
+const MaquinaEstados = preload("res://scripts/systems/maquina_estados.gd")
+
 var nome_fada: String = "Luma"
+var maquina = MaquinaEstados.new("vagando")
 var coletas: int = 0
 var falas_vistas: Array[String] = []
 
@@ -38,6 +41,22 @@ func _ready() -> void:
 		global_position = _player.global_position + Vector2(56, -44)
 	_falar_uma_vez("inicio", "Oi! Eu sou a Luma. Coleto pertinho de você, tá?", 5.0)
 
+func estado_atual() -> String:
+	return maquina.atual
+
+func definir_estado(novo_estado: String) -> bool:
+	return maquina.definir(novo_estado)
+
+var _timer_redesenho: float = 0.0
+
+func _redesenhar_se_visivel(delta: float, intervalo: float = 0.083) -> void:
+	_timer_redesenho -= delta
+	if _timer_redesenho > 0.0:
+		return
+	_timer_redesenho = intervalo
+	if get_viewport_rect().grow(160.0).has_point(get_canvas_transform() * global_position):
+		queue_redraw()
+
 func falar(texto: String, duracao: float = 3.5) -> void:
 	_fala_texto = texto
 	_fala_timer = duracao
@@ -66,6 +85,7 @@ func _on_construcao_criada(id: String, _posicao: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	_tempo += delta
+	maquina.avancar(delta)
 	if _fala_timer > 0.0:
 		_fala_timer -= delta
 		if _fala_timer <= 0.0:
@@ -82,11 +102,14 @@ func _process(delta: float) -> void:
 		_alvo = _recurso_perto()
 	var destino: Vector2
 	if _alvo != null and is_instance_valid(_alvo) and _alvo.quantidade_restante > 0:
+		definir_estado("perseguindo")
 		destino = _alvo.global_position + Vector2(0, -30)
 		if global_position.distance_to(destino) < 26.0:
+			definir_estado("coletando")
 			_coletar_alvo()
 	else:
 		_alvo = null
+		definir_estado("seguindo" if _pausa_coleta <= 0.0 else "esperando")
 		# Flutua em órbita suave ao lado do Espírito.
 		var angulo = _tempo * 1.4
 		destino = _player.global_position + Vector2(56.0 + cos(angulo) * 14.0, -46.0 + sin(angulo * 1.7) * 10.0)
@@ -95,7 +118,7 @@ func _process(delta: float) -> void:
 		_alvo = null
 	else:
 		global_position = global_position.move_toward(destino, VELOCIDADE * delta)
-	queue_redraw()
+	_redesenhar_se_visivel(delta)
 
 func _recurso_perto():
 	if _inventario and not _inventario.auto_coleta():
@@ -178,7 +201,10 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([
 		centro + Vector2(-8, 14), centro + Vector2(8, 14), centro + Vector2(4, -4), centro + Vector2(-4, -4)]),
 		Color(0.45, 0.85, 0.45, 1))
+	draw_circle(centro + Vector2(0, -11), 9.5, Color(0.35, 0.25, 0.12, 1))
 	draw_circle(centro + Vector2(0, -11), 8, Color(1.0, 0.88, 0.72, 1))
+	draw_circle(centro + Vector2(-5.5, -8), 2.2, Color(1.0, 0.65, 0.6, 0.85))  # bochechas
+	draw_circle(centro + Vector2(5.5, -8), 2.2, Color(1.0, 0.65, 0.6, 0.85))
 	draw_arc(centro + Vector2(0, -13), 8.5, PI, TAU, 12, Color(0.95, 0.8, 0.3, 1), 4.0)
 	draw_circle(centro + Vector2(-3, -11), 1.6, Color(0.15, 0.2, 0.15, 1))
 	draw_circle(centro + Vector2(3, -11), 1.6, Color(0.15, 0.2, 0.15, 1))

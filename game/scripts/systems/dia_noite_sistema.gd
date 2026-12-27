@@ -46,8 +46,8 @@ func _atualizar() -> void:
 		color = Color(1, 1, 1)
 	elif f < fracao_dia:
 		var t = (f - 0.5) / (fracao_dia - 0.5)
-		color = Color(1, 1, 1).lerp(Color(0.55, 0.5, 0.75), t)
+		color = Color(1, 1, 1).lerp(Color(1.0, 0.72, 0.52), t)  # entardecer quente
 	else:
 		var t = (f - fracao_dia) / (1.0 - fracao_dia)
-		var escuro = Color(0.32, 0.36, 0.62)
+		var escuro = Color(0.42, 0.48, 0.78)  # noite azul suave, sem apagar o mundo
 		color = escuro.lerp(Color(1, 1, 1), smoothstep(0.85, 1.0, t))

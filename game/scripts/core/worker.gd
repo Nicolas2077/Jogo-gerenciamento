@@ -1,6 +1,7 @@
 extends CharacterBody2D
 class_name AutonomousWorker
 const IlhaSystemScript = preload("res://scripts/systems/ilha_sistema.gd")
+const MaquinaEstados = preload("res://scripts/systems/maquina_estados.gd")
 
 @export var speed: float = 180.0
 @export var worker_color: Color = Color(0.55, 0.42, 0.28, 1.0) # Madeira do Guardiao
@@ -26,7 +27,15 @@ var eh_robo: bool = true  # nome interno antigo; todo worker e Guardiao
 var desligado: bool = false
 var _timer_essencia: float = 0.0
 # Ordens rapidas: coletar, transportar, guardar, defender.
+# Guardiao Lutador: lutar_seguir, lutar_proteger, lutar_cacar.
 var ordem: String = "coletar"
+var eh_lutador: bool = false
+var maquina = MaquinaEstados.new("parado")
+var _tarefa: Dictionary = {}
+var _tarefa_fase: String = ""
+var _alvo_luta = null
+var _posto_protecao: Vector2 = Vector2(640, 420)
+var _ultimo_destino_luta: Vector2 = Vector2.INF
 var experiencia: Dictionary = {}
 var _carregando_qtd: int = 1
 var _carregando_id: String = ""
@@ -40,7 +49,7 @@ func _ready() -> void:
 	# Guardiao criado em codigo (montado no Atelie ou vindo do save) nao tem os
 	# filhos da cena: sem isto ele nasce invisivel e sem colisao.
 	if not get_node_or_null("CharacterVisual"):
-		var visual_novo = Node2D.new()
+		var visual_novo = AnimatedSprite2D.new()
 		visual_novo.name = "CharacterVisual"
 		visual_novo.set_script(preload("res://scripts/visuals/character_visual.gd"))
 		visual_novo.set("body_color", worker_color)
@@ -62,7 +71,7 @@ func _ready() -> void:
 			_movement_system.travado.connect(_on_travado)
 
 	var visual = get_node_or_null("CharacterVisual")
-	if visual and visual.has_method("set") and "body_color" in visual:
+	if visual:
 		visual.body_color = worker_color
 	if not get_node_or_null("ItemCarregado"):
 		var item_visual = Node2D.new()
@@ -76,13 +85,86 @@ func nivel_especializacao(ordem_consulta: String = "") -> int:
 	var chave = ordem if ordem_consulta == "" else ordem_consulta
 	return int(experiencia.get(chave, 0))
 
+func estado_atual() -> String:
+	return maquina.atual
+
+func definir_estado(novo_estado: String) -> bool:
+	return maquina.definir(novo_estado)
+
+func modo_luta() -> String:
+	return ordem if ordem.begins_with("lutar_") else ""
+
+func nome_modo() -> String:
+	match ordem:
+		"lutar_seguir": return "Seguir o Espirito"
+		"lutar_proteger": return "Proteger a clareira"
+		"lutar_cacar": return "Cacar nas outras ilhas"
+		"coletar": return "Coletar"
+		"transportar": return "Transportar"
+		"guardar": return "Guardar"
+		"defender": return "Defender"
+	return ordem
+
+func _logistica():
+	var main = get_tree().get_root().find_child("Main", true, false) if is_inside_tree() else null
+	return main.get_node_or_null("LogisticaSystem") if main else null
+
+func _devolver_tarefa() -> void:
+	if not _tarefa.is_empty():
+		var logistica = _logistica()
+		if logistica:
+			logistica.devolver(_tarefa, "guardiao liberado")
+		_tarefa = {}
+		_tarefa_fase = ""
+
+func _concluir_tarefa() -> void:
+	if not _tarefa.is_empty():
+		var logistica = _logistica()
+		if logistica:
+			logistica.concluir(_tarefa)
+		_tarefa = {}
+		_tarefa_fase = ""
+
+func custo_reparo() -> int:
+	var faltando = vida_maxima - vida
+	if faltando <= 0:
+		return 0
+	var custo = maxi(1, int(ceil(float(faltando) / 15.0)))
+	var main = get_tree().get_root().find_child("Main", true, false) if is_inside_tree() else null
+	var tec = main.get_node_or_null("TecnologiaSystem") if main else null
+	if tec and tec.pesquisada("guarda_floresta"):
+		custo = maxi(1, custo / 2)
+	return custo
+
+func reparar() -> bool:
+	if vida >= vida_maxima:
+		return false
+	if not _inventario:
+		_inventario = get_node_or_null("/root/Main/InventarioSystem")
+	var custo = custo_reparo()
+	if not _inventario or _inventario.consultar("essencia") < custo:
+		return false
+	_inventario.remover("essencia", custo)
+	vida = vida_maxima
+	desligado = false
+	modulate = Color.WHITE
+	definir_estado("descansando")
+	_idle_timer = 0.5
+	return true
+
 func _bonus_especializacao() -> float:
 	return 1.0 + minf(0.5, float(nivel_especializacao()) * 0.02)
 
 func definir_ordem(nova_ordem: String) -> void:
-	if nova_ordem not in ["coletar", "transportar", "guardar", "defender"]:
+	if nova_ordem not in ["coletar", "transportar", "guardar", "defender",
+			"lutar_seguir", "lutar_proteger", "lutar_cacar"]:
 		return
+	if nova_ordem.begins_with("lutar_"):
+		eh_lutador = true
+	_devolver_tarefa()
 	ordem = nova_ordem
+	_alvo_luta = null
+	_posto_protecao = global_position
 	_alvo_recurso = null
 	_alvo_eh_fazenda = false
 	_state = State.IDLE
@@ -133,6 +215,8 @@ func _atualizar_energia(delta: float) -> void:
 			_inventario.remover("essencia", 1)
 		else:
 			desligado = true
+			definir_estado("esperando")
+			_devolver_tarefa()
 			_state = State.IDLE
 			_alvo_recurso = null
 			if _movement_system:
@@ -140,9 +224,13 @@ func _atualizar_energia(delta: float) -> void:
 			velocity = Vector2.ZERO
 			modulate = Color(0.45, 0.45, 0.5, 1.0)
 
-func receber_dano(qtd: int) -> void:
+func receber_dano(qtd: int, _atacante = null) -> void:
 	vida -= qtd
+	if vida > 0 and vida <= vida_maxima / 4 and not eh_lutador:
+		definir_estado("fugindo")
 	if vida <= 0:
+		definir_estado("caido")
+		_devolver_tarefa()
 		# Cai e renasce na Clareira, sem perder o save nem a ordem.
 		vida = vida_maxima
 		_alvo_recurso = null
@@ -168,6 +256,7 @@ func _atualizar_item_carregado() -> void:
 			item_visual.definir(item_carregado_id(), qtd)
 
 func _physics_process(delta: float) -> void:
+	maquina.avancar(delta)
 	_atualizar_item_carregado()
 	_atualizar_energia(delta)
 	if desligado:
@@ -181,8 +270,14 @@ func _physics_process(delta: float) -> void:
 	if not _movement_system or not _inventario:
 		return
 
+	if ordem.begins_with("lutar_"):
+		_executar_luta(delta)
+		return
+	if maquina.atual == "fugindo" and vida > vida_maxima / 4:
+		definir_estado("parado")
 	match _state:
 		State.IDLE:
+			definir_estado("parado")
 			_idle_timer += delta
 			if _idle_timer >= 1.0:
 				_idle_timer = 0.0
@@ -192,10 +287,13 @@ func _physics_process(delta: float) -> void:
 					_procurar_recurso()
 
 		State.GOING_TO_RESOURCE:
+			definir_estado("movendo")
 			if not is_instance_valid(_alvo_recurso):
+				_devolver_tarefa()
 				_state = State.IDLE
 
 		State.COLLECTING:
+			definir_estado("coletando")
 			if not is_instance_valid(_alvo_recurso):
 				_state = State.IDLE
 				return
@@ -205,9 +303,10 @@ func _physics_process(delta: float) -> void:
 				_finalizar_coleta()
 
 		State.GOING_TO_BASE:
-			pass
+			definir_estado("entregando")
 
 		State.DELIVERING:
+			definir_estado("entregando")
 			# Entregar no Celeiro (slots) ou na capacidade geral.
 			# Celeiro cheio de tipo novo: segura o item e espera,
 			# sem perder nada, tentando de novo a cada 2 segundos.
@@ -230,8 +329,10 @@ func _physics_process(delta: float) -> void:
 			else:
 				entregou = 1
 			if entregou <= 0:
+				definir_estado("esperando")
 				return  # segurando a entrega ate abrir slot
 			experiencia[ordem] = nivel_especializacao() + 1
+			_concluir_tarefa()
 			_alvo_recurso = null
 			_alvo_eh_fazenda = false
 			_state = State.IDLE
@@ -257,7 +358,8 @@ func _executar_guarda() -> void:
 		if is_instance_valid(inimigo) and global_position.distance_to(inimigo.global_position) <= 110.0:
 			if _cooldown_defesa <= 0.0:
 				_cooldown_defesa = 1.0
-				inimigo.receber_dano(8)
+				definir_estado("atacando")
+				inimigo.receber_dano(8, self)
 				experiencia[ordem] = nivel_especializacao() + 1
 			return
 	if global_position.distance_to(posto) > 48.0 and _movement_system:
@@ -267,6 +369,14 @@ func _procurar_recurso() -> void:
 	var main = get_tree().get_root().find_child("Main", true, false)
 	if not main:
 		return
+	var logistica = _logistica()
+	if logistica and _tarefa.is_empty() and _carregando_id == "" and _comida_para_entregar <= 0:
+		var tarefa = logistica.atribuir(self)
+		if not tarefa.is_empty():
+			_tarefa = tarefa
+			if _iniciar_tarefa(tarefa):
+				return
+			_devolver_tarefa()
 
 	var recursos = main.get_children().filter(func(c): return (c.get("resource_id") != null) and is_instance_valid(c) and c.quantidade_restante > 0 and IlhaSystemScript.alcancavel(global_position, c.global_position, main))
 	var fazendas = main.get_children().filter(func(c): return (c.get("building_id") != null) and c.building_id == "fazenda" and is_instance_valid(c) and c.has_method("esta_pronta") and c.esta_pronta() and IlhaSystemScript.alcancavel(global_position, c.global_position, main))
@@ -325,6 +435,9 @@ func _procurar_recurso() -> void:
 func _on_chegou(alvo: Node2D) -> void:
 	if alvo != self:
 		return
+	if not _tarefa.is_empty() and _tarefa_fase != "":
+		_chegou_tarefa()
+		return
 
 	if _state == State.GOING_TO_RESOURCE:
 		if is_instance_valid(_alvo_recurso):
@@ -377,6 +490,9 @@ func _on_travado(alvo: Node2D) -> void:
 	if alvo == self:
 		_movement_system.parar(self)
 		_alvo_recurso = null
+		_alvo_luta = null
+		_devolver_tarefa()
+		definir_estado("esperando")
 		_state = State.IDLE
 
 func _finalizar_coleta() -> void:
@@ -415,3 +531,169 @@ func _finalizar_coleta() -> void:
 	else:
 		_alvo_recurso = null
 		_state = State.IDLE
+
+
+## --- Tarefas da logistica (abastecer/depositar/coletar/colher) ---
+func _iniciar_tarefa(tarefa: Dictionary) -> bool:
+	var tipo = str(tarefa["tipo"])
+	if tipo in ["coletar", "colher_horta"]:
+		var alvo_tarefa = tarefa["alvo"]
+		if not is_instance_valid(alvo_tarefa):
+			return false
+		_alvo_recurso = alvo_tarefa
+		_alvo_eh_fazenda = tipo == "colher_horta"
+		_state = State.GOING_TO_RESOURCE
+		definir_estado("movendo")
+		var dir_t = (global_position - alvo_tarefa.global_position).normalized()
+		if dir_t == Vector2.ZERO:
+			dir_t = Vector2.RIGHT
+		var distancia = 84.0 if _alvo_eh_fazenda else 48.0
+		_movement_system.ir_para(self, alvo_tarefa.global_position + dir_t * distancia)
+		return true
+	_tarefa_fase = "origem"
+	_state = State.GOING_TO_RESOURCE
+	definir_estado("movendo")
+	var origem = tarefa["origem"]
+	if not is_instance_valid(origem):
+		return false
+	_movement_system.ir_para(self, origem.global_position + Vector2(0, 76))
+	return true
+
+func _chegou_tarefa() -> void:
+	if _tarefa_fase == "origem":
+		var tipo = str(_tarefa["tipo"])
+		var item_id = str(_tarefa["item"])
+		var qtd = int(_tarefa["qtd"])
+		if tipo == "depositar":
+			var item_chao = _tarefa["alvo"]
+			if not is_instance_valid(item_chao):
+				_devolver_tarefa()
+				_state = State.IDLE
+				return
+			_carregando_id = str(item_chao.item_id)
+			_carregando_qtd = int(item_chao.quantidade)
+			item_chao.queue_free()
+		else:
+			var disponivel = _inventario.consultar_celeiro(item_id) if _inventario else 0
+			var pega = mini(qtd, disponivel)
+			if pega <= 0:
+				_devolver_tarefa()
+				_state = State.IDLE
+				return
+			_inventario._celeiro[item_id] = disponivel - pega
+			if int(_inventario._celeiro[item_id]) <= 0:
+				_inventario._celeiro.erase(item_id)
+			_carregando_id = item_id
+			_carregando_qtd = pega
+		_tarefa_fase = "destino"
+		_state = State.GOING_TO_BASE
+		definir_estado("entregando")
+		var destino = _tarefa["destino"]
+		var pos_destino = Vector2(640, 436)
+		if is_instance_valid(destino):
+			pos_destino = destino.global_position + Vector2(0, 76)
+		_movement_system.ir_para(self, pos_destino)
+	elif _tarefa_fase == "destino":
+		var tipo_d = str(_tarefa["tipo"])
+		var destino_d = _tarefa["destino"]
+		if tipo_d == "depositar":
+			_state = State.DELIVERING
+			_timer_entrega = 0.0
+			return
+		if is_instance_valid(destino_d):
+			if tipo_d in ["abastecer_essencia", "abastecer_comedouro"]:
+				destino_d.estoque_comida = int(destino_d.estoque_comida) + _carregando_qtd
+			else:
+				destino_d.estoque[_carregando_id] = int(destino_d.estoque.get(_carregando_id, 0)) + _carregando_qtd
+		_carregando_id = ""
+		_carregando_qtd = 1
+		experiencia[ordem] = nivel_especializacao() + 1
+		_concluir_tarefa()
+		_state = State.IDLE
+		definir_estado("parado")
+		_idle_timer = 0.5
+
+## --- Guardiao Lutador: seguir / proteger / cacar ---
+func _executar_luta(delta: float) -> void:
+	_cooldown_defesa = maxf(_cooldown_defesa - delta, 0.0)
+	var main = get_tree().get_root().find_child("Main", true, false)
+	if not main:
+		return
+	var player = main.get_node_or_null("Player")
+	if vida <= vida_maxima / 5:
+		definir_estado("fugindo")
+		if global_position.distance_to(_posto_protecao) > 60.0:
+			_ir_luta(_posto_protecao)
+		return
+	var ancora = global_position
+	var raio_busca = 460.0
+	match ordem:
+		"lutar_seguir":
+			ancora = player.global_position if player else global_position
+			raio_busca = 480.0
+		"lutar_proteger":
+			ancora = _posto_protecao
+			raio_busca = 720.0
+		"lutar_cacar":
+			ancora = global_position
+			raio_busca = 100000.0
+	var melhor = null
+	var menor = INF
+	for inimigo in get_tree().get_nodes_in_group("inimigos"):
+		if not is_instance_valid(inimigo) or inimigo.is_queued_for_deletion():
+			continue
+		if ordem != "lutar_cacar" and ancora.distance_to(inimigo.global_position) > raio_busca:
+			continue
+		if not IlhaSystemScript.alcancavel(global_position, inimigo.global_position, main):
+			continue
+		var d = global_position.distance_to(inimigo.global_position)
+		if d < menor:
+			menor = d
+			melhor = inimigo
+	_alvo_luta = melhor
+	if melhor:
+		if menor <= 68.0:
+			definir_estado("atacando")
+			if _movement_system:
+				_movement_system.parar(self)
+			velocity = Vector2.ZERO
+			if _cooldown_defesa <= 0.0:
+				_cooldown_defesa = 0.8
+				var dano_luta = 14 + nivel_especializacao()
+				var tec = main.get_node_or_null("TecnologiaSystem")
+				if tec and tec.pesquisada("guarda_floresta"):
+					dano_luta = int(round(float(dano_luta) * 1.5))
+				melhor.receber_dano(dano_luta, self)
+				experiencia[ordem] = nivel_especializacao() + 1
+		else:
+			definir_estado("perseguindo")
+			_ir_luta(melhor.global_position)
+		return
+	var posto = _posto_protecao
+	if ordem == "lutar_seguir" and player:
+		posto = player.global_position + Vector2(64, 44)
+	elif ordem == "lutar_cacar":
+		var centros = [Vector2(640, 360), Vector2(2000, 360), Vector2(3300, 360),
+			Vector2(4576, 360), Vector2(5856, 360), Vector2(7136, 360)]
+		var ilha_alvo = 0
+		for i in IlhaSystemScript.PONTES.size():
+			if IlhaSystemScript.tem_ponte(main, IlhaSystemScript.PONTES[i]):
+				ilha_alvo = i + 1
+		posto = centros[ilha_alvo] + Vector2(0, 120)
+	if global_position.distance_to(posto) > 56.0:
+		definir_estado("voltando" if ordem != "lutar_seguir" else "seguindo")
+		_ir_luta(posto)
+	else:
+		definir_estado("esperando")
+		velocity = Vector2.ZERO
+
+
+## Ir sem resetar a rota das pontes a cada frame (resetar trava o
+## Guardiao na entrada da ponte: ele nunca passa do primeiro ponto).
+func _ir_luta(destino: Vector2) -> void:
+	if not _movement_system:
+		return
+	if _ultimo_destino_luta.distance_to(destino) < 48.0 and self in _movement_system._targets:
+		return
+	_ultimo_destino_luta = destino
+	_movement_system.ir_para(self, destino)

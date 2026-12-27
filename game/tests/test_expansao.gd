@@ -104,7 +104,7 @@ func _process(delta: float) -> bool:
 				return false
 			if not _ok(dialogo.definicoes.size() == 5 and get_nodes_in_group("npcs").size() == 5, "NPCs - 5 NPCs com dialogo nos dados"):
 				return false
-			if not _ok(tec.definicoes.size() == 9, "Expansao - 9 tecnologias/saberes"):
+			if not _ok(tec.definicoes.size() == 12, "Expansao - 12 tecnologias/saberes (9 + Logistica Viva, Trato com Criaturas, Guarda da Floresta)"):
 				return false
 			# Recurso novo coletado pelo clique
 			var cogumelo = _recurso("cogumelo")
@@ -125,6 +125,8 @@ func _process(delta: float) -> bool:
 			return false
 		3:
 			# Construcoes novas funcionando: Fogueira, Apiario, Poco, Torre
+			_inv.adicionar("mochila_fibra", 1)
+			_inv.adicionar("mochila_couro_casca", 1)
 			_inv.adicionar("wood", 120)
 			_inv.adicionar("stone", 80)
 			_inv.adicionar("resina", 5)
@@ -145,8 +147,17 @@ func _process(delta: float) -> bool:
 		4:
 			if _timer < 1.4:
 				return false
-			if not _ok(_inv.consultar("mel") > 0 and _inv.consultar("agua_pura") > 0, "Expansao - Apiario gera Mel e Poco gera Agua Pura"):
+			var mel_chao = 0
+			var agua_chao = 0
+			for item in get_nodes_in_group("itens_chao"):
+				if item.item_id == "mel": mel_chao += item.quantidade
+				if item.item_id == "agua_pura": agua_chao += item.quantidade
+			if not _ok(_inv.consultar("mel") + mel_chao > 0 and _inv.consultar("agua_pura") + agua_chao > 0, "Expansao - Apiario dropa Mel e Poco dropa Agua Pura no chao"):
 				return false
+			# Pegar os drops do chao (auto-coleta) antes de craftar
+			for item in get_nodes_in_group("itens_chao"):
+				_inv.pegar(item.item_id, item.quantidade)
+				item.queue_free()
 			# Consumivel: preparar sopa na Fogueira e usar com efeito
 			_inv.adicionar("cogumelo", 3)
 			_inv.adicionar("sal", 2)
@@ -191,7 +202,10 @@ func _process(delta: float) -> bool:
 		7:
 			if _timer < 0.5:
 				return false
-			if not _ok(_inv.consultar("fibra") > int(_main.get_meta("fibra_antes")), "Expansao - criatura nova dropou Fibra"):
+			var fibra_chao = 0
+			for item in get_nodes_in_group("itens_chao"):
+				if item.item_id == "fibra": fibra_chao += item.quantidade
+			if not _ok(_inv.consultar("fibra") + fibra_chao > int(_main.get_meta("fibra_antes")), "Expansao - criatura nova dropou Fibra"):
 				return false
 			# Eventos disparando com efeito real
 			var eventos = _main.get_node("EventosSystem")

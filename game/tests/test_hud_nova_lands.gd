@@ -105,6 +105,17 @@ func _initialize() -> void:
 		print("FAIL: inimigo nao surgiu no Bosque do Ferro")
 		falhas += 1
 	else:
+		# Perto do drop e com slot livre na mochila de 5, como jogador.
+		player.global_position = Vector2(1960, 300)
+		while not inv.pode_pegar("ferro") and not inv.pode_pegar("essencia"):
+			var liberou = false
+			for tipo in inv.tipos_na_mochila():
+				if tipo not in ["ferro", "essencia"]:
+					inv.jogar_fora(tipo, inv.consultar(tipo), player.global_position)
+					liberou = true
+					break
+			if not liberou:
+				break
 		inimigo.receber_dano(9999)
 		await create_timer(0.5).timeout
 		if inv.consultar("ferro") + inv.consultar("essencia") <= ferro_antes:
