@@ -34,12 +34,15 @@ func limpar() -> void:
 	var chaves = _itens.keys()
 	_itens.clear()
 	_celeiro.clear()
+	_ordem_mochila.clear()
+	_ordem_celeiro.clear()
 	for k in chaves:
 		emit_signal("mudou", k, 0)
 
 # --- Capacidade de armazenamento da vila ---
-# O Espírito (e a Luma) coletam direto para a HUD, sem limite e sem
-# entregar no Celeiro. A capacidade limita só a renda automática
+# Coleta vira drop fisico no chao e so entra na mochila ao pegar
+# (auto-coleta ou [E]); ninguem entrega direto na HUD. A capacidade
+# limita só a renda automática
 # (entrega de Guardião e produção): Tronco-Celeiro/Baú aumentam.
 const CAPACIDADE_BASE := 200
 const _CONTADORES := ["comida_convertida", "robo_montado", "missao_indice",
@@ -63,7 +66,7 @@ func capacidade() -> int:
 func armazenamento_usado() -> int:
 	var total = 0
 	for chave in _itens.keys():
-		if chave in _CONTADORES or chave.begins_with("npc_") or chave.begins_with("equip_") or chave.begins_with("desafio_") or chave.begins_with("tec_") or chave.begins_with("hab_"):
+		if chave in _EQUIPAMENTOS or chave in _CONTADORES or chave.begins_with("npc_") or chave.begins_with("equip_") or chave.begins_with("desafio_") or chave.begins_with("tec_") or chave.begins_with("hab_") or chave.begins_with("emblema_") or chave.begins_with("reliquia_"):
 			continue
 		total += int(_itens[chave])
 	return total
@@ -102,9 +105,9 @@ const _NAO_MOCHILA := ["machadinha", "picareta", "espada", "auto_coleta_desligad
 	"chefe_derrotado", "encomenda_ativa", "encomenda_prazo", "encomenda_indice"]
 
 func eh_item_mochila(item_id: String) -> bool:
-	if item_id in _CONTADORES or item_id in _NAO_MOCHILA:
+	if item_id in _EQUIPAMENTOS or item_id in _CONTADORES or item_id in _NAO_MOCHILA:
 		return false
-	for prefixo in ["tec_", "hab_", "equip_", "npc_", "missao_", "mochila_", "desafio_"]:
+	for prefixo in ["tec_", "hab_", "equip_", "npc_", "missao_", "mochila_", "desafio_", "emblema_", "reliquia_", "skin_luma_", "luma_slot_"]:
 		if item_id.begins_with(prefixo):
 			return false
 	return true
@@ -167,6 +170,9 @@ func detalhe_slots_mochila() -> Dictionary:
 		if hab and hab.tem("raiz1"):
 			total += 2
 			partes.append("Raiz I +2")
+		if hab and hab.tem("raiz6"):
+			total += 2
+			partes.append("Mochila de Raiz +2")
 	var ocupados = tipos_na_mochila().size()
 	return {"base": SLOTS_MOCHILA_BASE, "total": total,
 		"ocupados": ocupados, "exibidos": maxi(total, ocupados),
@@ -181,13 +187,67 @@ func slots_mochila() -> int:
 func slots_mochila_exibidos() -> int:
 	return int(detalhe_slots_mochila()["exibidos"])
 
-func tipos_na_mochila() -> Array:
+## Ordem dos slots (arrastar-e-soltar troca de posicao de verdade e
+## o save guarda a ordem). Tipo fora da ordem entra no fim, ordenado.
+var _ordem_mochila: Array = []
+var _ordem_celeiro: Array = []
+
+func _tipos_ordenados(presentes: Array, ordem: Array) -> Array:
 	var tipos: Array = []
+	for tipo in ordem:
+		if str(tipo) in presentes and str(tipo) not in tipos:
+			tipos.append(str(tipo))
+	var resto: Array = []
+	for tipo in presentes:
+		if str(tipo) not in tipos:
+			resto.append(str(tipo))
+	resto.sort()
+	tipos.append_array(resto)
+	return tipos
+
+func tipos_na_mochila() -> Array:
+	var presentes: Array = []
 	for chave in _itens.keys():
 		if eh_item_mochila(str(chave)) and int(_itens[chave]) > 0:
-			tipos.append(str(chave))
-	tipos.sort()
-	return tipos
+			presentes.append(str(chave))
+	return _tipos_ordenados(presentes, _ordem_mochila)
+
+## Move o tipo para o indice de slot pedido (troca visual real).
+func mover_na_mochila(item_id: String, indice_destino: int) -> void:
+	_ordem_mochila = tipos_na_mochila()
+	_ordem_mochila.erase(item_id)
+	_ordem_mochila.insert(clampi(indice_destino, 0, _ordem_mochila.size()), item_id)
+	emit_signal("mudou", item_id, consultar(item_id))
+
+func definir_ordem_mochila(ordem: Array) -> void:
+	_ordem_mochila = ordem.duplicate()
+
+func mover_no_celeiro(item_id: String, indice_destino: int) -> void:
+	_ordem_celeiro = tipos_no_celeiro()
+	_ordem_celeiro.erase(item_id)
+	_ordem_celeiro.insert(clampi(indice_destino, 0, _ordem_celeiro.size()), item_id)
+	emit_signal("mudou", item_id, consultar(item_id))
+
+func definir_ordem_celeiro(ordem: Array) -> void:
+	_ordem_celeiro = ordem.duplicate()
+
+## Tirar/guardar direto (mao do arrastar-e-soltar), sem virar drop.
+func remover_celeiro(item_id: String, qtd: int) -> bool:
+	qtd = mini(qtd, consultar_celeiro(item_id))
+	if qtd <= 0:
+		return false
+	_celeiro[item_id] = consultar_celeiro(item_id) - qtd
+	if int(_celeiro[item_id]) <= 0:
+		_celeiro.erase(item_id)
+	emit_signal("mudou", item_id, consultar(item_id))
+	return true
+
+func adicionar_celeiro(item_id: String, qtd: int) -> bool:
+	if qtd <= 0 or not pode_guardar_celeiro(item_id):
+		return false
+	_celeiro[item_id] = consultar_celeiro(item_id) + qtd
+	emit_signal("mudou", item_id, consultar(item_id))
+	return true
 
 func pode_pegar(item_id: String) -> bool:
 	if not eh_item_mochila(item_id) or consultar(item_id) > 0:
@@ -199,13 +259,16 @@ func pegar(item_id: String, qtd: int) -> bool:
 	if not pode_pegar(item_id):
 		emit_signal("mochila_cheia", item_id)
 		return false
-	adicionar(item_id, qtd)
+	if item_id in _EQUIPAMENTOS:
+		adicionar("equip_" + item_id, qtd)
+	else:
+		adicionar(item_id, qtd)
 	return true
 
 ## Drop de verdade: item fisico no chao com icone e nome ao chegar
 ## perto. Auto-coleta ligada pega ao encostar (respeitando a
 ## mochila); desligada, so pega com [E]. Nao some sozinho.
-func dropar_no_chao(item_id: String, qtd: int, pos: Vector2):
+func dropar_no_chao(item_id: String, qtd: int, pos: Vector2, reservado_para: Node = null, origem: String = ""):
 	if qtd <= 0:
 		return null
 	var main = get_tree().get_root().find_child("Main", true, false)
@@ -214,13 +277,33 @@ func dropar_no_chao(item_id: String, qtd: int, pos: Vector2):
 	var item = preload("res://scripts/core/item_chao.gd").new()
 	item.item_id = item_id
 	item.quantidade = qtd
-	item.global_position = pos + Vector2(randf_range(-24, 24), randf_range(8, 30))
+	item.origem = origem
+	item.reservado_para = reservado_para
+	item.global_position = pos + Vector2(randf_range(-18, 18), randf_range(10, 28))
 	main.add_child(item)
 	return item
 
 ## Compat: drop sempre nasce no chao (nunca entra direto).
-func pegar_ou_chao(item_id: String, qtd: int, pos: Vector2) -> bool:
-	dropar_no_chao(item_id, qtd, pos)
+const _EQUIPAMENTOS := ["arco", "cajado", "armadura_madeira",
+	"armadura_ferro", "armadura_cristal", "amuleto_essencia",
+	"escudo_casca", "botas_fibra", "capa_folhas", "anel_ambar", "tocha_mao"]
+
+## Regra do Nicolas: TODO item obtido no mundo nasce drop fisico no
+## chao antes de entrar na mochila/estoque. Recompensa/craft/compra/
+## evento usam isto: cai aos pes do Espirito (ou na posicao dada) e
+## so entra ao pegar (auto-coleta, [E], Luma ou Guardiao).
+func dropar_recompensa(item_id: String, qtd: int, origem: String = "recompensa", pos: Vector2 = Vector2.INF) -> void:
+	if qtd <= 0:
+		return
+	var destino = pos
+	if destino == Vector2.INF:
+		var main = get_parent()
+		var player = main.get_node_or_null("Player") if main else null
+		destino = (player.global_position + Vector2(randf_range(-46.0, 46.0), 44.0)) if player else Vector2(1920, 1980)
+	dropar_no_chao(item_id, qtd, destino, null, origem)
+
+func pegar_ou_chao(item_id: String, qtd: int, pos: Vector2, origem: String = "") -> bool:
+	dropar_no_chao(item_id, qtd, pos, null, origem)
 	return false
 
 ## Jogar fora do slot selecionado: sai da mochila e cai no chao
@@ -229,7 +312,7 @@ func jogar_fora(item_id: String, qtd: int, pos: Vector2) -> bool:
 	qtd = mini(qtd, consultar(item_id))
 	if qtd <= 0 or not remover(item_id, qtd):
 		return false
-	dropar_no_chao(item_id, qtd, pos)
+	dropar_no_chao(item_id, qtd, pos, null, "jogador")
 	return true
 
 func auto_coleta() -> bool:
@@ -266,12 +349,11 @@ func tem_celeiro() -> bool:
 	return slots_celeiro() > 0
 
 func tipos_no_celeiro() -> Array:
-	var tipos: Array = []
+	var presentes: Array = []
 	for chave in _celeiro.keys():
 		if int(_celeiro[chave]) > 0:
-			tipos.append(str(chave))
-	tipos.sort()
-	return tipos
+			presentes.append(str(chave))
+	return _tipos_ordenados(presentes, _ordem_celeiro)
 
 func consultar_celeiro(item_id: String) -> int:
 	return int(_celeiro.get(item_id, 0))
@@ -301,7 +383,8 @@ func retirar_do_celeiro(item_id: String, qtd: int) -> bool:
 	_celeiro[item_id] = consultar_celeiro(item_id) - qtd
 	if int(_celeiro[item_id]) <= 0:
 		_celeiro.erase(item_id)
-	adicionar(item_id, qtd)
+	# Sai do Celeiro como drop fisico aos pes do Espirito.
+	dropar_recompensa(item_id, qtd, "celeiro")
 	return true
 
 ## Entrega do Guardiao: no Celeiro se existir (slots por tipo),

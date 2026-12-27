@@ -35,7 +35,7 @@ func _initialize() -> void:
 	inv.adicionar("wood", 40)
 	inv.adicionar("stone", 30)
 	inv.adicionar("resina", 3)
-	var fogueira = _construir("fogueira", Vector2(640, 512))
+	var fogueira = _construir("fogueira", Vector2(1920, 2057))
 	if not fogueira:
 		print("FAIL: Fogueira nao construiu")
 		quit(1)
@@ -63,12 +63,21 @@ func _initialize() -> void:
 	else:
 		print("PASS: Comida coletada nao queimou sozinha")
 	# Interacao explicita na Fogueira queima 1 e gera Essencia
+	var fada_teste = get_nodes_in_group("fada")[0] if not get_nodes_in_group("fada").is_empty() else null
+	if fada_teste:
+		fada_teste.set_process(false)
+	for item in get_nodes_in_group("itens_chao"):
+		item.queue_free()
 	await create_timer(0.3).timeout
 	var opcoes = hud.opcoes_contextuais()
 	if opcoes.is_empty() or opcoes[0]["acao"] != "queimar" or not opcoes[0]["habilitado"]:
 		print("FAIL: opcao de queimar nao apareceu perto: ", opcoes)
 		falhas += 1
 	hud.executar_contextual(false)
+	for item in get_nodes_in_group("itens_chao"):
+		if str(item.item_id) == "essencia":
+			player.global_position = item.global_position + Vector2(40, 0)
+	await create_timer(1.6).timeout  # orbe de Essencia cai e a auto-coleta pega
 	print("APOS E NA FOGUEIRA: Comida=", inv.consultar("comida"), " Essencia=", inv.consultar("essencia"))
 	if inv.consultar("comida") != 2 or inv.consultar("essencia") != ess_antes + 1:
 		print("FAIL: E na Fogueira nao queimou 1 Comida -> 1 Essencia")

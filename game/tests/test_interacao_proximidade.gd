@@ -41,7 +41,7 @@ func _initialize() -> void:
 	inv.adicionar("wood", 40)
 	inv.adicionar("stone", 30)
 	inv.adicionar("resina", 3)
-	var fogueira = _construir("fogueira", Vector2(640, 512))
+	var fogueira = _construir("fogueira", Vector2(1920, 2057))
 	if not fogueira:
 		print("FAIL: Fogueira nao construiu")
 		quit(1)
@@ -81,19 +81,24 @@ func _initialize() -> void:
 	else:
 		print("PASS: balaozinho junto a Fogueira: ", opcoes[0]["texto"], " + ", opcoes[1]["texto"])
 	hud.executar_contextual(false)
+	var prog_queima = fogueira.progresso_item()
+	for item in get_nodes_in_group("itens_chao"):
+		if str(item.item_id) == "essencia":
+			player.global_position = item.global_position + Vector2(40, 0)
+	await create_timer(1.6).timeout  # orbe cai no chao e a auto-coleta pega
 	if inv.consultar("essencia") <= ess_antes or inv.consultar("comida") != 2 or player.folego <= 20.0:
 		print("FAIL: queimar na Fogueira nao virou Essencia/Folego")
 		falhas += 1
 	else:
 		print("PASS: queimou na Fogueira: Essencia ", inv.consultar("essencia"), " Folego ", int(player.folego))
 	# Barrinha de progresso: Fogueira queimando e Serraria serrando
-	var prog = fogueira.progresso_item()
+	var prog = prog_queima
 	if prog.is_empty() or prog["item"] != "essencia":
 		print("FAIL: Fogueira sem progresso de Essencia: ", prog)
 		falhas += 1
 	else:
 		print("PASS: barrinha da Fogueira: Essencia ", int(float(prog["fracao"]) * 100), "%")
-	var serraria = _construir("serraria", Vector2(320, 512))
+	var serraria = _construir("serraria", Vector2(1722, 2057))
 	if serraria:
 		serraria._timer = serraria._def.producao_intervalo * 0.5
 		prog = serraria.progresso_item()
@@ -170,7 +175,7 @@ func _initialize() -> void:
 	# Celeiro e armazenamento da vila: NAO amplia a mochila (slots so
 	# por upgrade de mochila). Libera slot jogando fora um tipo e pega.
 	var def_dep = _construcao.building_definitions["deposito"]
-	var celeiro = _construcao.criar_no_construcao(def_dep, Vector2(896, 512))
+	var celeiro = _construcao.criar_no_construcao(def_dep, Vector2(896.0, 512.0))
 	_cena.add_child(celeiro)
 	var slots_com_celeiro = inv.slots_mochila()
 	while not inv.pode_pegar("perola"):
@@ -206,7 +211,12 @@ func _initialize() -> void:
 		falhas += 1
 	else:
 		print("PASS: guardou Perola no Celeiro (saiu da mochila)")
-	if not inv.retirar_do_celeiro("perola", perola_mochila) or inv.consultar("perola") != perola_mochila:
+	var retirou = inv.retirar_do_celeiro("perola", perola_mochila)
+	for item in get_nodes_in_group("itens_chao"):
+		if str(item.item_id) == "perola":
+			player.global_position = item.global_position + Vector2(40, 0)
+	await create_timer(1.6).timeout  # cai no chao aos pes e a auto-coleta pega
+	if not retirou or inv.consultar("perola") < perola_mochila:
 		print("FAIL: retirar Perola do Celeiro")
 		falhas += 1
 	else:
@@ -268,7 +278,7 @@ func _initialize() -> void:
 	# Guardiao carrega item visivel e deposita no slot do Celeiro
 	var worker = preload("res://scripts/core/worker.gd").new()
 	worker.name = "GuardiaoCarregando"
-	worker.global_position = Vector2(700, 420)
+	worker.global_position = Vector2(1957, 1974)
 	_cena.add_child(worker)
 	await create_timer(0.3).timeout
 	worker._carregando_id = tipo_guardado

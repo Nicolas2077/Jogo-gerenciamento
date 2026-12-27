@@ -1,34 +1,59 @@
 extends Node
 class_name IlhaSystem
 
-## Clareira + 5 bosques da floresta antiga em sequencia, separados
-## por agua: Ferro, Cristal, Gelado, Cinzas, Coracao da Floresta.
-## Sem a ponte da faixa, a agua e parede; com ela, abre a passagem em y=360.
+## Mundo em anel: Clareira principal no centro e os bosques em
+## volta dela, cada um separado por agua, com ponte radial saindo
+## da principal. Desbloqueio em ordem (Ferro, Cristal, Gelado,
+## Cinzas, Coracao) pelo custo de cada ponte. O sexto lugar do
+## anel (nordeste) fica livre para uma ilha futura.
+## Sem a ponte, a agua e parede; com ela, abre a passagem radial.
 
-const AGUA_X0 := 1280.0
-const AGUA_X1 := 1472.0
-const AGUA2_X0 := 2560.0
-const AGUA2_X1 := 2752.0
-const PONTE_CENTRO := Vector2(1376, 360)
-const PONTE2_CENTRO := Vector2(2656, 360)
-const PONTE_MEIA_ALTURA := 48.0
-const MAPA_LARGURA := 7680.0
-const MAPA_ALTURA := 720.0
+const CENTRO := Vector2(1920, 1920)
+const MAPA_LARGURA := 3840.0
+const MAPA_ALTURA := 3840.0
 const PONTES := ["ponte", "ponte2", "ponte3", "ponte4", "ponte5"]
-const FAIXAS := [Vector2(1280, 1472), Vector2(2560, 2752), Vector2(3840, 4032), Vector2(5120, 5312), Vector2(6400, 6592)]
 const NOMES_ILHAS := ["Clareira", "Bosque do Ferro", "Bosque do Cristal", "Bosque Gelado", "Bosque das Cinzas", "Coracao da Floresta"]
+# Centros: principal no meio; anel a 1280px, a cada 60 graus.
+const CENTROS := [
+	Vector2(1920, 1920),   # Clareira (principal)
+	Vector2(3200, 1920),   # Ferro, leste
+	Vector2(2560, 3028),   # Cristal, sudeste
+	Vector2(1280, 3028),   # Gelado, sudoeste
+	Vector2(640, 1920),    # Cinzas, oeste
+	Vector2(1280, 812),    # Coracao, noroeste
+]
+const CENTRO_FUTURA := Vector2(2560, 812)  # nordeste: ilha futura
+const RAIOS := [600.0, 500.0, 500.0, 500.0, 500.0, 500.0]
+const PONTE_CENTRO := Vector2(2610, 1920)
+const PONTE2_CENTRO := Vector2(2265, 2517)
+# Compatibilidade com codigo antigo (faixas nao existem mais).
+const FAIXAS: Array = []
 
 var _paredes: Array[StaticBody2D] = []
 var _estado_pontes: String = ""
 var _timer: float = 0.0
 
+static func centro_ilha(indice: int) -> Vector2:
+	return CENTROS[clampi(indice, 0, CENTROS.size() - 1)]
+
+static func raio_ilha(indice: int) -> float:
+	return RAIOS[clampi(indice, 0, RAIOS.size() - 1)]
+
+static func direcao_ilha(indice: int) -> Vector2:
+	if indice <= 0:
+		return Vector2.RIGHT
+	return (centro_ilha(indice) - CENTRO).normalized()
+
+## Indice da ilha onde a posicao esta; -1 = agua/ponte.
 static func lado(pos: Vector2) -> int:
-	for i in FAIXAS.size():
-		if pos.x < FAIXAS[i].x:
-			return i
-		if pos.x < FAIXAS[i].y:
-			return -1
-	return FAIXAS.size()
+	var melhor = -1
+	var melhor_dist = INF
+	for i in CENTROS.size():
+		var d = pos.distance_to(CENTROS[i])
+		if d <= RAIOS[i] and d < melhor_dist:
+			melhor = i
+			melhor_dist = d
+	return melhor
 
 static func nome_ilha(indice: int) -> String:
 	return NOMES_ILHAS[clampi(indice, 0, NOMES_ILHAS.size() - 1)]
@@ -36,8 +61,15 @@ static func nome_ilha(indice: int) -> String:
 static func centro_ponte(building_id: String) -> Vector2:
 	var i = PONTES.find(building_id)
 	if i < 0:
-		return PONTE_CENTRO
-	return Vector2((FAIXAS[i].x + FAIXAS[i].y) / 2.0, 360.0)
+		i = 0
+	# Meio da agua entre a borda da Clareira e a borda do bosque.
+	return CENTRO + direcao_ilha(i + 1) * 690.0
+
+static func angulo_ponte(building_id: String) -> float:
+	var i = PONTES.find(building_id)
+	if i < 0:
+		i = 0
+	return direcao_ilha(i + 1).angle()
 
 static func tem_ponte(main: Node, building_id: String = "ponte") -> bool:
 	if not main:
@@ -53,24 +85,26 @@ static func pontes_estado(main: Node) -> Array:
 		estado.append(tem_ponte(main, id_ponte))
 	return estado
 
+static func _ponte_ligada(pontes: Array, ilha: int) -> bool:
+	# ilha 1..5 ligada a Clareira pela ponte ilha-1
+	return ilha >= 1 and ilha - 1 < pontes.size() and bool(pontes[ilha - 1])
+
 static func alcancavel(origem: Vector2, destino: Vector2, main: Node) -> bool:
 	var lo = lado(origem)
 	var ld = lado(destino)
 	if lo < 0 or ld < 0 or lo == ld:
 		return true
 	var estado = pontes_estado(main)
-	var passo = 1 if ld > lo else -1
-	var atual = lo
-	while atual != ld:
-		var faixa_indice = atual if passo > 0 else atual - 1
-		if faixa_indice < 0 or faixa_indice >= estado.size() or not estado[faixa_indice]:
-			return false
-		atual += passo
-	return true
+	if lo == 0:
+		return _ponte_ligada(estado, ld)
+	if ld == 0:
+		return _ponte_ligada(estado, lo)
+	return _ponte_ligada(estado, lo) and _ponte_ligada(estado, ld)
 
 static func rota(origem: Vector2, destino: Vector2, com_ponte: bool, com_ponte2: bool = false) -> Array[Vector2]:
 	return rota_com_pontes(origem, destino, [com_ponte, com_ponte2, false, false, false])
 
+## Rota pelo anel: bosque -> ponte radial -> Clareira -> ponte -> bosque.
 static func rota_com_pontes(origem: Vector2, destino: Vector2, pontes: Array) -> Array[Vector2]:
 	var pontos: Array[Vector2] = []
 	var lo = lado(origem)
@@ -78,23 +112,42 @@ static func rota_com_pontes(origem: Vector2, destino: Vector2, pontes: Array) ->
 	if lo < 0 or ld < 0 or lo == ld:
 		pontos.append(destino)
 		return pontos
-	var passo = 1 if ld > lo else -1
-	var atual = lo
-	while atual != ld:
-		var faixa_indice = atual if passo > 0 else atual - 1
-		var faixa = FAIXAS[faixa_indice]
-		var tem = faixa_indice < pontes.size() and bool(pontes[faixa_indice])
-		if not tem:
-			var margem_x = faixa.x - 40.0 if passo > 0 else faixa.y + 40.0
-			pontos.append(Vector2(margem_x, clampf(destino.y, 64.0, MAPA_ALTURA - 64.0)))
+	# Sai da ilha de origem em direcao a Clareira (se for bosque).
+	if lo > 0:
+		if not _ponte_ligada(pontes, lo):
+			pontos.append(centro_ilha(lo) - direcao_ilha(lo) * 430.0)
 			return pontos
-		var entrada_x = faixa.x - 40.0 if passo > 0 else faixa.y + 40.0
-		var saida_x = faixa.y + 40.0 if passo > 0 else faixa.x - 40.0
-		pontos.append(Vector2(entrada_x, 360.0))
-		pontos.append(Vector2(saida_x, 360.0))
-		atual += passo
+		pontos.append(centro_ilha(lo) - direcao_ilha(lo) * 430.0)
+		pontos.append(centro_ponte(PONTES[lo - 1]))
+		pontos.append(CENTRO + direcao_ilha(lo) * 530.0)
+	# Entra no bosque de destino saindo da Clareira.
+	if ld > 0:
+		if not _ponte_ligada(pontes, ld):
+			pontos.append(CENTRO + direcao_ilha(ld) * 530.0)
+			return pontos
+		pontos.append(CENTRO + direcao_ilha(ld) * 530.0)
+		pontos.append(centro_ponte(PONTES[ld - 1]))
+		pontos.append(centro_ilha(ld) - direcao_ilha(ld) * 430.0)
 	pontos.append(destino)
 	return pontos
+
+## Converte posicao do mapa antigo em faixa (7680x720) para o anel,
+## para save antigo nao nascer dentro da agua.
+static func converter_posicao_antiga(pos: Vector2) -> Vector2:
+	if lado(pos) >= 0:
+		return pos
+	if pos.y > 760.0:
+		return CENTRO
+	var centros_antigos = [640.0, 2000.0, 3300.0, 4576.0, 5856.0, 7136.0]
+	var ilha = 0
+	for i in centros_antigos.size():
+		if pos.x >= centros_antigos[i] - 640.0:
+			ilha = i
+	var desloc = Vector2((pos.x - centros_antigos[ilha]) * 0.62, (pos.y - 360.0) * 0.9)
+	var limite = raio_ilha(ilha) - 70.0
+	if desloc.length() > limite:
+		desloc = desloc.normalized() * limite
+	return centro_ilha(ilha) + desloc
 
 func _ready() -> void:
 	_atualizar_paredes()
@@ -112,6 +165,8 @@ func _estado_atual() -> String:
 		partes.append(str(estado))
 	return "/".join(partes)
 
+## Paredes de agua: anel de segmentos em volta de cada ilha, com
+## abertura so onde a ponte radial esta construida.
 func _atualizar_paredes() -> void:
 	for p in _paredes:
 		if is_instance_valid(p):
@@ -119,25 +174,39 @@ func _atualizar_paredes() -> void:
 	_paredes.clear()
 	_estado_pontes = _estado_atual()
 	var estado = pontes_estado(get_parent())
-	for i in FAIXAS.size():
-		_parede_da_faixa(i, bool(estado[i]))
+	for i in CENTROS.size():
+		_parede_da_ilha(i, estado)
 
-func _parede_da_faixa(indice: int, com_ponte: bool) -> void:
-	var faixa = FAIXAS[indice]
-	var centro_x = (faixa.x + faixa.y) / 2.0
-	var largura = faixa.y - faixa.x
-	if com_ponte:
-		var topo_h = 360.0 - PONTE_MEIA_ALTURA
-		var baixo_y0 = 360.0 + PONTE_MEIA_ALTURA
-		_criar_parede(Vector2(centro_x, topo_h / 2.0), Vector2(largura, topo_h))
-		_criar_parede(Vector2(centro_x, (baixo_y0 + MAPA_ALTURA) / 2.0), Vector2(largura, MAPA_ALTURA - baixo_y0))
-	else:
-		_criar_parede(Vector2(centro_x, MAPA_ALTURA / 2.0), Vector2(largura, MAPA_ALTURA))
+func _parede_da_ilha(indice: int, estado: Array) -> void:
+	var centro = CENTROS[indice]
+	var raio = RAIOS[indice]
+	# Direcoes com abertura (ponte construida).
+	var aberturas: Array[float] = []
+	if indice == 0:
+		for j in PONTES.size():
+			if bool(estado[j]):
+				aberturas.append(direcao_ilha(j + 1).angle())
+	elif bool(estado[indice - 1]):
+		aberturas.append((-direcao_ilha(indice)).angle())
+	var segmentos = 40
+	for s in segmentos:
+		var angulo = TAU * float(s) / float(segmentos)
+		var aberta = false
+		for ab in aberturas:
+			if absf(angle_difference(angulo, ab)) < deg_to_rad(10.0):
+				aberta = true
+		if aberta:
+			continue
+		var dir = Vector2.from_angle(angulo)
+		var pos = centro + dir * (raio + 34.0)
+		var comprimento = 2.0 * (raio + 34.0) * sin(PI / float(segmentos)) + 8.0
+		_criar_parede(pos, Vector2(comprimento, 68.0), angulo + PI / 2.0)
 
-func _criar_parede(centro: Vector2, tamanho: Vector2) -> void:
+func _criar_parede(centro: Vector2, tamanho: Vector2, rotacao: float = 0.0) -> void:
 	var parede = StaticBody2D.new()
 	parede.name = "ParedeAgua"
 	parede.global_position = centro
+	parede.rotation = rotacao
 	var col = CollisionShape2D.new()
 	var rect = RectangleShape2D.new()
 	rect.size = tamanho

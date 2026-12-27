@@ -122,7 +122,11 @@ func atualizar_tarefas() -> Array:
 					"Abastecer " + def.nome + " com insumo do Celeiro")
 	if celeiro:
 		for item in get_tree().get_nodes_in_group("itens_chao"):
-			if is_instance_valid(item) and not item.is_queued_for_deletion() and not _ja_existe("depositar", item):
+			# TODO drop vira tarefa de depositar (arvore, Luma, producao,
+			# inimigo, recompensa...). Reservado ja tem dono coletando.
+			# A atribuicao nao rouba drop pertinho do Espirito (jogador
+			# indo pegar), salvo drop esquecido ha mais de 15s.
+			if is_instance_valid(item) and not item.is_queued_for_deletion() and not item.reservado() and not _ja_existe("depositar", item):
 				_nova_tarefa("depositar", item, item, celeiro, str(item.item_id), int(item.quantidade),
 					"Depositar item do chao no Celeiro")
 	var estacoes = _construcoes("tronco_flutuante")
@@ -155,8 +159,12 @@ func tarefas_livres() -> Array:
 func atribuir(guardiao) -> Dictionary:
 	atualizar_tarefas()
 	var IlhaScript = preload("res://scripts/systems/ilha_sistema.gd")
+	var player_log = _main().get_node_or_null("Player") if _main() else null
 	for tarefa in tarefas_livres():
 		var alvo = tarefa["alvo"]
+		if tarefa["tipo"] == "depositar" and alvo != null and is_instance_valid(alvo) and player_log:
+			if alvo.global_position.distance_to(player_log.global_position) < 240.0 and float(alvo.idade) < 15.0:
+				continue  # jogador pertinho: drop e dele, nao rouba
 		if alvo != null and is_instance_valid(alvo):
 			if not IlhaScript.alcancavel(guardiao.global_position, alvo.global_position, _main()):
 				continue

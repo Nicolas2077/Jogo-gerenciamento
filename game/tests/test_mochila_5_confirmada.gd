@@ -66,7 +66,7 @@ func _initialize() -> void:
 	var construcao = cena.get_node("ConstrucaoSystem")
 	var def = construcao.building_definitions.get("deposito")
 	if def:
-		var nodo = construcao.criar_no_construcao(def, Vector2(500, 300))
+		var nodo = construcao.criar_no_construcao(def, Vector2(1833, 1866))
 		cena.add_child(nodo)
 		await create_timer(0.3).timeout
 		if inv.slots_mochila() != 7:

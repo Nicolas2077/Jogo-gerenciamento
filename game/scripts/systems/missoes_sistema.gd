@@ -53,6 +53,6 @@ func interagir() -> void:
 	_inventario.remover("missao_ativa", 1)
 	_inventario.adicionar("missao_indice", 1)
 	for res_id in m.recompensa.keys():
-		_inventario.adicionar(res_id, m.recompensa[res_id])
+		_inventario.dropar_recompensa(res_id, int(m.recompensa[res_id]), "missao")
 	if construcao:
 		construcao.emit_signal("aviso_exibido", "Missao concluida: " + m.titulo + "! Recompensa entregue.")

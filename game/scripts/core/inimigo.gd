@@ -101,18 +101,18 @@ func _morrer() -> void:
 		if inventario:
 			var drop = definicao.drop if definicao else {"ferro": 1, "comida": 1, "essencia": 2}
 			for res_id in drop.keys():
-				inventario.pegar_ou_chao(res_id, int(drop[res_id]), global_position)
+				inventario.pegar_ou_chao(res_id, int(drop[res_id]), global_position, "inimigo")
 			var hab = main.get_node_or_null("HabilidadesSystem")
 			if hab and hab.tem("chama3"):
-				inventario.pegar_ou_chao("essencia", 2, global_position)
+				inventario.pegar_ou_chao("essencia", 2, global_position, "inimigo")
 			if eh_chefe:
-				inventario.pegar_ou_chao("cristal", 3, global_position)
-				inventario.pegar_ou_chao("essencia", 3, global_position)
+				inventario.pegar_ou_chao("cristal", 3, global_position, "inimigo")
+				inventario.pegar_ou_chao("essencia", 3, global_position, "inimigo")
 				inventario.adicionar("sombras_derrotadas", 1)
 				inventario.adicionar("chefe_derrotado", 1)
 				if has_meta("chefe_final"):
 					inventario.adicionar("chefe_final_derrotado", 1)
-					inventario.pegar_ou_chao("essencia_concentrada", 3, global_position)
+					inventario.pegar_ou_chao("essencia_concentrada", 3, global_position, "inimigo")
 		var inv_contador = main.get_node_or_null("InventarioSystem")
 		if inv_contador and not eh_chefe:
 			inv_contador.adicionar("sombras_derrotadas", 1)
@@ -121,7 +121,7 @@ func _morrer() -> void:
 			xp_sys.ganhar(40 if eh_chefe else 8, "sombra")
 		var construcao = main.get_node_or_null("ConstrucaoSystem")
 		if construcao:
-			construcao.emit_signal("aviso_exibido", "Sombra derrotada: " + (definicao.nome if definicao else tipo_id) + "! Drop coletado.")
+			construcao.emit_signal("aviso_exibido", "Sombra derrotada: " + (definicao.nome if definicao else tipo_id) + "! Drop no chão.")
 	queue_free()
 
 func _physics_process(delta: float) -> void:

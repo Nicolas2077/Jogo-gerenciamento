@@ -1,6 +1,7 @@
 extends Node
 class_name GeracaoRecursos
 const ResourceNodeScript = preload("res://scripts/systems/recurso.gd")
+const IlhaScript = preload("res://scripts/systems/ilha_sistema.gd")
 
 ## Gera os recursos iniciais do mapa em posicoes validas:
 ## sem nascer sobre construcao, personagem ou outro recurso.
@@ -78,7 +79,9 @@ func _gerar(definicao, resource_id: String, quantidade: int, ocupadas: Array[Vec
 	var tentativas = 0
 	while gerados < quantidade and tentativas < 3000:
 		tentativas += 1
-		var pos = Vector2(_rng.randf_range(128.0, 1152.0), _rng.randf_range(128.0, 592.0))
+		var angulo = _rng.randf_range(0.0, TAU)
+		var raio = sqrt(_rng.randf()) * 470.0
+		var pos = IlhaScript.CENTRO + Vector2.from_angle(angulo) * raio
 		pos = Vector2(int(pos.x / 32) * 32, int(pos.y / 32) * 32)
 		if _posicao_valida(pos, ocupadas, colocadas):
 			_criar_recurso(definicao, resource_id, pos)
@@ -112,6 +115,9 @@ func _posicao_valida(pos: Vector2, ocupadas: Array[Vector2], colocadas: Array[Ve
 var _ocupadas_fixas: Array[Vector2] = []
 
 func _criar_recurso(definicao, resource_id: String, posicao: Vector2) -> void:
+	# Posicoes fixas foram desenhadas no mapa antigo em faixa:
+	# cada uma cai na sua ilha do anel, em volta da principal.
+	posicao = IlhaScript.converter_posicao_antiga(posicao)
 	for ocupada in _ocupadas_fixas:
 		if posicao.distance_to(ocupada) < 80.0:
 			return  # nunca dentro de NPC/construcao/personagem
@@ -166,7 +172,8 @@ func _gerar_novos_recursos(ocupadas: Array[Vector2]) -> void:
 		var definicao = load("res://scripts/data/" + resource_id + ".tres")
 		if not definicao:
 			continue
-		for pos in mapa[resource_id]:
+		for pos_antiga in mapa[resource_id]:
+			var pos = IlhaScript.converter_posicao_antiga(pos_antiga)
 			var livre = true
 			for ocupada in ocupadas:
 				if pos.distance_to(ocupada) < 80.0:

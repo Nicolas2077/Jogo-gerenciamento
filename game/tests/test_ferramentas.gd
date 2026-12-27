@@ -102,10 +102,10 @@ func _process(delta: float) -> bool:
 				return false
 			print("PASS: Teste 3 - Jogador coleta madeira em 1.0s sem ferramenta")
 
-			# Teste 4: Guardiao coleta madeira SEM machadinha (tempo base = 1.0)
+			# Teste 4: Guardiao Coletor coleta madeira SEM machadinha (papel Coletor: 1.0 x 0.6 = 0.6)
 			var w1 = preload("res://scripts/core/worker.gd").new()
 			w1.name = "GuardiaoTeste"
-			w1.global_position = Vector2(580, 360)
+			w1.global_position = Vector2(1883, 1920)
 			_main.add_child(w1)
 			w1._alvo_recurso = tree
 			w1._state = 1  # GOING_TO_RESOURCE
@@ -114,10 +114,10 @@ func _process(delta: float) -> bool:
 			w1._on_chegou(w1)  # simula chegada ao recurso
 			var tempo_worker_sem = w1._tempo_coleta_total
 			print("Tempo worker madeira SEM machadinha: " + str(tempo_worker_sem))
-			if tempo_worker_sem != 1.0:
-				_falhou_com("Tempo worker sem machadinha deveria ser 1.0, esta: " + str(tempo_worker_sem))
+			if absf(tempo_worker_sem - 0.6) > 0.001:
+				_falhou_com("Tempo worker Coletor sem machadinha deveria ser 0.6, esta: " + str(tempo_worker_sem))
 				return false
-			print("PASS: Teste 4 - Guardiao coleta madeira em 1.0s sem ferramenta")
+			print("PASS: Teste 4 - Guardiao Coletor coleta madeira em 0.6s sem ferramenta (papel Coletor)")
 
 			# Teste 5: Comprar machadinha (5 wood + 2 stone)
 			_inventario.limpar()
@@ -129,8 +129,14 @@ func _process(delta: float) -> bool:
 			if not _ferramenta_sys.comprar("machadinha"):
 				_falhou_com("Falha ao comprar machadinha")
 				return false
-			if not _ferramenta_sys.tem("machadinha"):
-				_falhou_com("Deveria ter machadinha apos comprar")
+			var machadinha_no_chao = false
+			for item in get_nodes_in_group("itens_chao"):
+				if str(item.item_id) == "machadinha":
+					machadinha_no_chao = true
+					_inventario.pegar("machadinha", int(item.quantidade))
+					item.queue_free()
+			if not machadinha_no_chao or not _ferramenta_sys.tem("machadinha"):
+				_falhou_com("Deveria cair no chao e ter machadinha apos pegar")
 				return false
 			if _inventario.consultar("wood") != 5:
 				_falhou_com("Wood deveria ser 5 apos comprar machadinha, esta: " + str(_inventario.consultar("wood")))
@@ -154,7 +160,7 @@ func _process(delta: float) -> bool:
 				return false
 			print("PASS: Teste 6 - Jogador coleta madeira mais rapido com machadinha: " + str(tempo_jogador_sem) + "s -> " + str(tempo_jogador_com) + "s")
 
-			# Teste 7: Trabalhador coleta madeira COM machadinha (tempo = 0.5)
+			# Teste 7: Trabalhador Coletor coleta madeira COM machadinha (0.6 x 0.5 = 0.3)
 			w1._alvo_recurso = tree
 			w1._state = 1  # GOING_TO_RESOURCE (resetar apos coletar no teste 4)
 			w1._alvo_eh_fazenda = false
@@ -165,8 +171,8 @@ func _process(delta: float) -> bool:
 			if tempo_worker_com >= tempo_worker_sem:
 				_falhou_com("Tempo worker com machadinha (" + str(tempo_worker_com) + ") nao e menor que sem (" + str(tempo_worker_sem) + ")")
 				return false
-			if tempo_worker_com != 0.5:
-				_falhou_com("Tempo worker com machadinha deveria ser 0.5, esta: " + str(tempo_worker_com))
+			if absf(tempo_worker_com - 0.3) > 0.001:
+				_falhou_com("Tempo worker Coletor com machadinha deveria ser 0.3, esta: " + str(tempo_worker_com))
 				return false
 			print("PASS: Teste 7 - Trabalhador coleta madeira mais rapido com machadinha: " + str(tempo_worker_sem) + "s -> " + str(tempo_worker_com) + "s")
 
@@ -178,8 +184,12 @@ func _process(delta: float) -> bool:
 			if not _ferramenta_sys.comprar("picareta"):
 				_falhou_com("Falha ao comprar picareta")
 				return false
+			for item in get_nodes_in_group("itens_chao"):
+				if str(item.item_id) == "picareta":
+					_inventario.pegar("picareta", int(item.quantidade))
+					item.queue_free()
 			if not _ferramenta_sys.tem("picareta"):
-				_falhou_com("Deveria ter picareta apos comprar")
+				_falhou_com("Deveria ter picareta apos comprar e pegar")
 				return false
 			var rock = _main.get_node("Rock1")
 			_player._iniciar_coleta(rock)
@@ -200,10 +210,10 @@ func _process(delta: float) -> bool:
 			w1._on_chegou(w1)  # simula chegada ao recurso
 			var tempo_worker_pedra = w1._tempo_coleta_total
 			print("Tempo worker pedra COM picareta: " + str(tempo_worker_pedra))
-			if tempo_worker_pedra != 0.75:
-				_falhou_com("Tempo worker pedra com picareta deveria ser 0.75, esta: " + str(tempo_worker_pedra))
+			if absf(tempo_worker_pedra - 0.45) > 0.001:
+				_falhou_com("Tempo worker Coletor pedra com picareta deveria ser 0.45 (0.75 x 0.6), esta: " + str(tempo_worker_pedra))
 				return false
-			print("PASS: Teste 9 - Trabalhador coleta pedra mais rapido com picareta: 1.5s -> " + str(tempo_worker_pedra) + "s")
+			print("PASS: Teste 9 - Trabalhador Coletor coleta pedra mais rapido com picareta: 1.5s -> " + str(tempo_worker_pedra) + "s")
 
 			# Teste 10: Comprar sem recurso continua nao descontando
 			_inventario.limpar()  # sem recursos

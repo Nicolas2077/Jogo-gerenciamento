@@ -45,7 +45,8 @@ func disparar(id_evento: String) -> bool:
 	match id_evento:
 		"chuva_essencia":
 			if inventario:
-				inventario.adicionar("essencia", 3)
+				for i in range(3):
+					inventario.dropar_recompensa("essencia", 1, "evento")
 		"invasao_noturna":
 			var inimigos = main.get_node_or_null("InimigosSystem") if main else null
 			if inimigos and player:
@@ -53,7 +54,7 @@ func disparar(id_evento: String) -> bool:
 				var ilha = preload("res://scripts/systems/ilha_sistema.gd").lado(player.global_position)
 				var base = player.global_position
 				if ilha <= 0:
-					base = Vector2(2000, 360)  # Bosque do Ferro, alem da Ponte de Raizes
+					base = Vector2(3200, 1920)  # Bosque do Ferro, alem da Ponte de Raizes
 				var tipos = ["aranha_sombra", "morcego_sombra", "cogumelo_ambulante"]
 				for i in tipos.size():
 					inimigos.spawn_inimigo(base + Vector2(260 - i * 40, -180 + i * 120), tipos[i])
@@ -74,7 +75,7 @@ func interagir_mercador() -> bool:
 		emit_signal("aviso_exibido", "Mercador Errante: troco 5 Comida por 2 Cristal.")
 		return false
 	inventario.remover("comida", 5)
-	inventario.adicionar("cristal", 2)
+	inventario.dropar_recompensa("cristal", 2, "mercador")
 	emit_signal("aviso_exibido", "Mercador Errante: troca feita! +2 Cristal")
 	return true
 
@@ -87,7 +88,7 @@ func _process(delta: float) -> void:
 				_timer_essencia = 0.0
 				var inventario = get_node_or_null("/root/Main/InventarioSystem")
 				if inventario:
-					inventario.adicionar("essencia", 1)
+					inventario.dropar_recompensa("essencia", 1, "evento")
 		if _tempo_restante <= 0.0:
 			_ativo_id = ""
 			_timer_proximo = 180.0

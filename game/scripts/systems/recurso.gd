@@ -54,13 +54,13 @@ func coletar(qtd: int = 1) -> int:
 			if main_ess:
 				var inv_ess = main_ess.get_node_or_null("InventarioSystem")
 				if inv_ess:
-					inv_ess.adicionar("essencia", 3 * colhido)
-		if resource_id == "wood" and global_position.x > IlhaSystemScript.AGUA_X1:
+					inv_ess.dropar_no_chao("essencia", 3 * colhido, global_position + Vector2(26, 18), null, "recurso")
+		if resource_id == "wood" and IlhaSystemScript.lado(global_position) > 0:
 			var main = get_tree().get_root().find_child("Main", true, false)
 			if main:
 				var inventario = main.get_node_or_null("InventarioSystem")
 				if inventario:
-					inventario.adicionar("essencia", colhido)
+					inventario.dropar_no_chao("essencia", colhido, global_position + Vector2(26, 18), null, "recurso")
 
 	if quantidade_restante <= 0:
 		quantidade_restante = 0

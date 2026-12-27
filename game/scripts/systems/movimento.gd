@@ -35,6 +35,8 @@ func ir_para(alvo: Node2D, destino: Vector2, modo: int = 0) -> void:
 		_moving_nodes.append(alvo)
 
 func parar(alvo: Node2D) -> void:
+	if is_instance_valid(alvo) and alvo is CharacterBody2D:
+		alvo.velocity = alvo.velocity * 0.35
 	if alvo in _targets:
 		_targets.erase(alvo)
 		_moving_nodes.erase(alvo)
@@ -70,8 +72,9 @@ func _physics_process(delta: float) -> void:
 		direcao = (direcao + separation).normalized()
 
 		var speed = _get_speed(alvo)
-
-		alvo.velocity = direcao * speed
+		# Chegada desacelera e velocidade interpola: sem jitter nem tranco.
+		var fator_chegada = clampf(dist / 110.0, 0.35, 1.0)
+		alvo.velocity = alvo.velocity.move_toward(direcao * speed * fator_chegada, 1300.0 * delta)
 		alvo.move_and_slide()
 
 		_virar_suave(alvo, direcao, delta)
@@ -119,8 +122,24 @@ func _verificar_travado(alvo: Node2D, data: Dictionary, delta: float) -> void:
 	if dist_moved < STUCK_THRESHOLD:
 		data["stuck_timer"] += delta
 		if data["stuck_timer"] >= STUCK_TIME:
-			emit_signal("travado", alvo)
-			parar(alvo)
+			# Travou num obstaculo (arvore/pedra no caminho): desvia
+			# de lado e continua a rota, em vez de desistir.
+			var tentativas = int(data.get("desvios", 0))
+			if tentativas < 4 and _get_speed(alvo) > 0.0:
+				data["desvios"] = tentativas + 1
+				var destino_atual: Vector2 = data["destino"]
+				var dir = (destino_atual - alvo.global_position).normalized()
+				var lado_desvio = 1.0 if tentativas % 2 == 0 else -1.0
+				var desvio = alvo.global_position + dir.orthogonal() * 84.0 * lado_desvio + dir * 30.0
+				var rota_atual: Array = data.get("rota", [])
+				rota_atual.push_front(desvio)
+				data["rota"] = rota_atual
+				data["destino"] = desvio
+				data["stuck_timer"] = 0.0
+				data["last_pos"] = alvo.global_position
+			else:
+				emit_signal("travado", alvo)
+				parar(alvo)
 	else:
 		data["stuck_timer"] = 0.0
 		data["last_pos"] = alvo.global_position

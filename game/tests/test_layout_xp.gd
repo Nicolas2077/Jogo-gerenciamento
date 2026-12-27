@@ -34,7 +34,7 @@ func _initialize() -> void:
 	else:
 		print("PASS: ponto de nivel liberou e foi consumido na Arvore do Espirito")
 	# HUD dentro da tela 1280x720
-	for nome in ["XpBarra", "XpLabel", "SeloDia", "VidaBarra", "FolegoBarra", "ColunaIcones", "ItensRapidos", "SlotArma", "BalaoQuests"]:
+	for nome in ["XpBarra", "XpLabel", "SeloDia", "VidaBarra", "FolegoBarra", "ColunaIcones", "ItensRapidos", "SlotArma"]:
 		var no = hud.get_node_or_null(nome)
 		if not no or not no.visible:
 			print("FAIL: ", nome, " nao aparece")
@@ -46,8 +46,8 @@ func _initialize() -> void:
 			falhas += 1
 		else:
 			print("PASS: ", nome, " dentro da tela ", rect)
-	if hud.get_node("XpLabel").text.contains("XP"):
-		print("PASS: barra de XP com numeros: ", hud.get_node("XpLabel").text)
+	if hud.get_node("XpLabel").text.contains("/"):
+		print("PASS: barra de XP so numeros: ", hud.get_node("XpLabel").text)
 	else:
 		print("FAIL: XpLabel sem numeros")
 		falhas += 1

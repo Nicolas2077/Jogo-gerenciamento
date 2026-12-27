@@ -62,13 +62,13 @@ func _process(delta: float) -> bool:
 		_inventario.adicionar("wood", 30)
 		_inventario.adicionar("stone", 20)
 		_inventario.adicionar("resina", 3)
-		if _construir("casa", Vector2(384, 512)) == null:
+		if _construir("casa", Vector2(1761, 2057)) == null:
 			return _falha("Ninho nao construiu")
 		if _construcao.limite_guardioes != 3:
 			return _falha("Ninho nao aumentou limite: " + str(_construcao.limite_guardioes))
 		print("PASS: Teste 2 - Ninho dos Guardioes aumenta o limite para 3")
 		# Fogueira: Comida vira Essencia + Folego chegando perto dela
-		var fogueira = _construir("fogueira", Vector2(640, 512))
+		var fogueira = _construir("fogueira", Vector2(1920, 2057))
 		if fogueira == null:
 			return _falha("Fogueira nao construiu")
 		_inventario.adicionar("comida", 4)
@@ -76,7 +76,11 @@ func _process(delta: float) -> bool:
 		var hud = _main.get_node("HUD")
 		_player.global_position = fogueira.global_position + Vector2(0, -80)
 		hud.executar_contextual(false)  # queima na Fogueira, por proximidade
-		if _inventario.consultar("essencia") < 1 or _inventario.consultar("comida") != 3 or _player.folego <= 20.0:
+		var orbe = false
+		for item in get_nodes_in_group("itens_chao"):
+			if str(item.item_id) == "essencia":
+				orbe = true
+		if (_inventario.consultar("essencia") < 1 and not orbe) or _inventario.consultar("comida") != 3 or _player.folego <= 20.0:
 			return _falha("Queimar Comida nao virou Essencia/Folego: ess=" + str(_inventario.consultar("essencia")) + " comida=" + str(_inventario.consultar("comida")) + " folego=" + str(_player.folego))
 		print("PASS: Teste 3 - Comida vira Essencia e Folego na Fogueira (por proximidade)")
 		_stage = 2
@@ -92,11 +96,11 @@ func _process(delta: float) -> bool:
 		_construcao._tentar_construir()
 		if not IlhaSystemScript.tem_ponte(_main):
 			return _falha("Ponte de Raizes nao construiu")
-		if _construir("serraria", Vector2(256, 512)) == null:
+		if _construir("serraria", Vector2(1682, 2057)) == null:
 			return _falha("Serra do Tronco nao construiu")
-		if _construir("oficina", Vector2(896, 512)) == null:
+		if _construir("oficina", Vector2(896.0, 512.0)) == null:
 			return _falha("Atelie nao construiu")
-		if _construir("deposito", Vector2(1024, 320)) == null:
+		if _construir("deposito", Vector2(2158, 1884)) == null:
 			return _falha("Tronco-Celeiro nao construiu")
 		var oficina = _main.get_node("OficinaSystem")
 		var custo1 = oficina.custo_guardiao()

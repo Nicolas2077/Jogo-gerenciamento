@@ -14,8 +14,10 @@ var _alvo_base: Node2D = null
 var _alvo_eh_fazenda: bool = false
 var _comida_para_entregar: int = 0
 var _timer_entrega: float = 0.0
+var _base_pos: Vector2 = Vector2(1920, 1920)
+var _indo_base: bool = false
 
-enum State { IDLE, GOING_TO_RESOURCE, COLLECTING, GOING_TO_BASE, DELIVERING }
+enum State { IDLE, GOING_TO_RESOURCE, COLLECTING, GOING_TO_BASE, DELIVERING, PICKING_DROP }
 var _state: State = State.IDLE
 
 var vida_maxima: int = 50
@@ -29,12 +31,59 @@ var _timer_essencia: float = 0.0
 # Ordens rapidas: coletar, transportar, guardar, defender.
 # Guardiao Lutador: lutar_seguir, lutar_proteger, lutar_cacar.
 var ordem: String = "coletar"
+## Papel do Guardiao (familia de bichinhos automaticos): cada um
+## com funcao, cor de faixa e efeito mecanico proprio.
+const PAPEIS := {
+	"coletor": {"nome": "Coletor", "ordem": "coletar", "cor": Color(0.35, 0.75, 0.35),
+		"descricao": "Coleta 2 por vez e 40% mais rapido; dropa e entrega."},
+	"carregador": {"nome": "Carregador", "ordem": "guardar", "cor": Color(0.95, 0.7, 0.25),
+		"descricao": "Mochila grande: pega drops do chao e deposita, carrega 5."},
+	"transportador": {"nome": "Transportador", "ordem": "transportar", "cor": Color(0.4, 0.7, 0.95),
+		"descricao": "Rapido entre Celeiros e ilhas, carrega 4 por viagem."},
+	"cacador": {"nome": "Lutador Cacador", "ordem": "lutar_cacar", "cor": Color(0.85, 0.3, 0.25),
+		"descricao": "Caca o inimigo da ilha com dano maior."},
+	"defensor": {"nome": "Defensor", "ordem": "lutar_proteger", "cor": Color(0.55, 0.45, 0.85),
+		"descricao": "Fica no posto protegendo construcoes e Guardioes; vida maior."},
+	"construtor": {"nome": "Construtor", "ordem": "guardar", "cor": Color(0.8, 0.55, 0.3),
+		"descricao": "Perto de producao, acelera o ciclo em 50%."},
+	"cuidador": {"nome": "Cuidador", "ordem": "coletar", "cor": Color(0.95, 0.55, 0.75),
+		"descricao": "Horta perto cresce 60% mais rapido; colhe e cuida das criaturas."},
+}
+var papel: String = "coletor"
+
+func nome_papel() -> String:
+	return str(PAPEIS.get(papel, PAPEIS["coletor"])["nome"])
+
+func cor_papel() -> Color:
+	return PAPEIS.get(papel, PAPEIS["coletor"])["cor"]
+
+func capacidade_carga() -> int:
+	match papel:
+		"carregador": return 5
+		"transportador": return 4
+		"coletor": return 2
+	return 1
+
+func definir_papel(novo_papel: String) -> bool:
+	if novo_papel not in PAPEIS:
+		return false
+	papel = novo_papel
+	eh_lutador = papel in ["cacador", "defensor"]
+	if papel == "defensor":
+		vida_maxima = maxi(vida_maxima, 90)
+		vida = vida_maxima
+	definir_ordem(str(PAPEIS[papel]["ordem"]))
+	var visual = get_node_or_null("CharacterVisual")
+	if visual:
+		visual.set("papel_cor", cor_papel())
+		visual.queue_redraw()
+	return true
 var eh_lutador: bool = false
 var maquina = MaquinaEstados.new("parado")
 var _tarefa: Dictionary = {}
 var _tarefa_fase: String = ""
 var _alvo_luta = null
-var _posto_protecao: Vector2 = Vector2(640, 420)
+var _posto_protecao: Vector2 = Vector2(1920, 1980)
 var _ultimo_destino_luta: Vector2 = Vector2.INF
 var experiencia: Dictionary = {}
 var _carregando_qtd: int = 1
@@ -43,6 +92,57 @@ var _cooldown_defesa: float = 0.0
 var _tempo_coleta: float = 0.0
 var _tempo_coleta_total: float = 1.0
 var _idle_timer: float = 0.0
+var _drop_reservado = null
+var _timer_pegar_drop: float = 0.0
+var _drop_eh_comida: bool = false
+
+## Coletou = derrubou no chao. O drop nasce reservado para este
+## Guardiao, fica visivel um instante e so entao ele pega e carrega
+## ate o Celeiro. Se ele cair/mudar de ordem, a reserva e liberada.
+func _derrubar_e_pegar(item_id: String, qtd: int, pos: Vector2, eh_comida: bool) -> void:
+	_drop_eh_comida = eh_comida
+	_timer_pegar_drop = 0.55
+	_state = State.PICKING_DROP
+	definir_estado("coletando")
+	_drop_reservado = _inventario.dropar_no_chao(item_id, qtd, pos, self, "guardiao") if _inventario else null
+	if _drop_reservado == null:
+		# Sem inventario/drop: carrega direto para nao perder o item.
+		if eh_comida:
+			_comida_para_entregar = qtd
+		else:
+			_carregando_id = item_id
+			_carregando_qtd = qtd
+		_ir_para_base()
+
+func _liberar_drop_reservado() -> void:
+	if _drop_reservado != null and is_instance_valid(_drop_reservado):
+		_drop_reservado.liberar_reserva()
+	_drop_reservado = null
+	_drop_eh_comida = false
+
+func _ir_para_base() -> void:
+	_indo_base = true
+	_state = State.GOING_TO_BASE
+	definir_estado("entregando")
+	var main = get_tree().get_root().find_child("Main", true, false)
+	var base_pos = Vector2(1920, 1920)
+	if main:
+		for id_procurado in ["deposito", "casa", "fogueira"]:
+			var min_d = INF
+			var achou = false
+			for e in main.get_children():
+				if (e.get("building_id") != null) and e.building_id == id_procurado:
+					var d = global_position.distance_to(e.global_position)
+					if d < min_d:
+						min_d = d
+						base_pos = e.global_position
+						achou = true
+			if achou:
+				break
+	var offset = Vector2(-56, 88) if get_instance_id() % 2 == 0 else Vector2(56, 88)
+	_base_pos = base_pos
+	if _movement_system:
+		_movement_system.ir_para(self, base_pos + offset)
 
 func _ready() -> void:
 	add_to_group("workers")
@@ -73,6 +173,7 @@ func _ready() -> void:
 	var visual = get_node_or_null("CharacterVisual")
 	if visual:
 		visual.body_color = worker_color
+		visual.set("papel_cor", cor_papel())
 	if not get_node_or_null("ItemCarregado"):
 		var item_visual = Node2D.new()
 		item_visual.name = "ItemCarregado"
@@ -162,6 +263,7 @@ func definir_ordem(nova_ordem: String) -> void:
 	if nova_ordem.begins_with("lutar_"):
 		eh_lutador = true
 	_devolver_tarefa()
+	_liberar_drop_reservado()
 	ordem = nova_ordem
 	_alvo_luta = null
 	_posto_protecao = global_position
@@ -177,6 +279,10 @@ func get_speed() -> float:
 		return 0.0
 	var main = get_tree().get_root().find_child("Main", true, false) if is_inside_tree() else null
 	var resultado = speed * _bonus_especializacao()
+	if papel == "transportador":
+		resultado *= 1.35
+	elif papel == "carregador":
+		resultado *= 1.15
 	var tec = main.get_node_or_null("TecnologiaSystem") if main else null
 	if tec and tec.pesquisada("coleta_eficiente"):
 		resultado *= 1.4
@@ -239,7 +345,7 @@ func receber_dano(qtd: int, _atacante = null) -> void:
 		_state = State.IDLE
 		if _movement_system:
 			_movement_system.parar(self)
-		global_position = Vector2(640, 400)
+		global_position = Vector2(1920, 1960)
 
 func item_carregado_id() -> String:
 	if _carregando_id != "":
@@ -281,13 +387,19 @@ func _physics_process(delta: float) -> void:
 			_idle_timer += delta
 			if _idle_timer >= 1.0:
 				_idle_timer = 0.0
-				if ordem == "guardar" or ordem == "defender":
+				if _carregando_id != "" or _comida_para_entregar > 0:
+					_ir_para_base()  # carregando nunca fica parado
+				elif ordem == "guardar" or ordem == "defender":
 					_executar_guarda()
 				else:
 					_procurar_recurso()
 
 		State.GOING_TO_RESOURCE:
 			definir_estado("movendo")
+			if not _tarefa.is_empty() and str(_tarefa.get("tipo", "")) == "depositar" and _tarefa_fase == "origem":
+				var alvo_drop = _tarefa.get("alvo")
+				if is_instance_valid(alvo_drop) and global_position.distance_to(alvo_drop.global_position) < 110.0:
+					_chegou_tarefa()
 			if not is_instance_valid(_alvo_recurso):
 				_devolver_tarefa()
 				_state = State.IDLE
@@ -302,10 +414,34 @@ func _physics_process(delta: float) -> void:
 			if _tempo_coleta >= _tempo_coleta_total:
 				_finalizar_coleta()
 
+		State.PICKING_DROP:
+			definir_estado("coletando")
+			_timer_pegar_drop -= delta
+			if _drop_reservado == null or not is_instance_valid(_drop_reservado):
+				_drop_reservado = null
+				_devolver_tarefa()
+				_state = State.IDLE
+			elif _timer_pegar_drop <= 0.0:
+				if _drop_eh_comida:
+					_comida_para_entregar = int(_drop_reservado.quantidade)
+				else:
+					_carregando_id = str(_drop_reservado.item_id)
+					_carregando_qtd = int(_drop_reservado.quantidade)
+				_drop_reservado.queue_free()
+				_drop_reservado = null
+				_drop_eh_comida = false
+				_ir_para_base()
+
 		State.GOING_TO_BASE:
 			definir_estado("entregando")
+			if _indo_base and global_position.distance_to(_base_pos) < 280.0:
+				_state = State.DELIVERING
+				_timer_entrega = 0.0
+				if _movement_system:
+					_movement_system.parar(self)
 
 		State.DELIVERING:
+			_indo_base = false
 			definir_estado("entregando")
 			# Entregar no Celeiro (slots) ou na capacidade geral.
 			# Celeiro cheio de tipo novo: segura o item e espera,
@@ -343,7 +479,7 @@ func _executar_guarda() -> void:
 	var main = get_tree().get_root().find_child("Main", true, false)
 	if not main:
 		return
-	var posto = Vector2(640, 420)
+	var posto = Vector2(1920, 1980)
 	if ordem == "defender":
 		var player = main.get_node_or_null("Player")
 		if player:
@@ -442,33 +578,16 @@ func _on_chegou(alvo: Node2D) -> void:
 	if _state == State.GOING_TO_RESOURCE:
 		if is_instance_valid(_alvo_recurso):
 			if _alvo_eh_fazenda:
-				# Colheita instantanea da fazenda pronta
+				# Colheu a Horta: a Comida cai no chao (drop reservado),
+				# ele pega e leva para entregar. Nada direto no estoque.
 				var comida_qtd = _alvo_recurso.colher()
-				if comida_qtd > 0 and _inventario:
-					_comida_para_entregar = comida_qtd
-				else:
-					_comida_para_entregar = 0
+				var pos_fazenda = _alvo_recurso.global_position
 				_alvo_recurso = null
 				_alvo_eh_fazenda = false
-				_state = State.GOING_TO_BASE
-				# Vai ate a base entregar a comida
-				var main = get_tree().get_root().find_child("Main", true, false)
-				var base_pos = Vector2(640, 360)
-				if main:
-					for id_procurado in ["deposito", "casa", "fogueira"]:
-						var min_d = INF
-						var achou = false
-						for e in main.get_children():
-							if (e.get("building_id") != null) and e.building_id == id_procurado:
-								var d = global_position.distance_to(e.global_position)
-								if d < min_d:
-									min_d = d
-									base_pos = e.global_position
-									achou = true
-						if achou:
-							break
-				var offset = Vector2(-56, 40) if get_instance_id() % 2 == 0 else Vector2(56, 40)
-				_movement_system.ir_para(self, base_pos + offset)
+				if comida_qtd > 0:
+					_derrubar_e_pegar("comida", comida_qtd, pos_fazenda + Vector2(0, 64), true)
+				else:
+					_state = State.IDLE
 			else:
 				_state = State.COLLECTING
 				_tempo_coleta = 0.0
@@ -480,6 +599,8 @@ func _on_chegou(alvo: Node2D) -> void:
 				if _ferramenta_sys and _ferramenta_sys.has_method("bonus_multiplicador"):
 					_tempo_coleta_total *= _ferramenta_sys.bonus_multiplicador(_alvo_recurso.resource_id)
 				_tempo_coleta_total /= _bonus_especializacao()
+				if papel == "coletor" and eh_robo:
+					_tempo_coleta_total *= 0.6
 		else:
 			_state = State.IDLE
 
@@ -499,37 +620,19 @@ func _finalizar_coleta() -> void:
 	if not is_instance_valid(_alvo_recurso):
 		_state = State.IDLE
 		return
-
-	var desejado = 2 if ordem == "transportar" else 1
-	var colhido = _alvo_recurso.coletar(desejado)
+	var desejado = capacidade_carga()
+	var recurso_coletado = _alvo_recurso
+	var colhido = recurso_coletado.coletar(desejado)
+	_alvo_recurso = null
 	if colhido > 0:
-		_carregando_id = _alvo_recurso.resource_id
-		_carregando_qtd = colhido
-		# Coletou, agora leva para o Tronco-Celeiro, Ninho ou Clareira
-		_state = State.GOING_TO_BASE
-
-		# Tronco-Celeiro e o ponto de entrega oficial; sem ele, entrega no
-		# Ninho mais proximo; sem nenhum, no ponto de partida.
-		var main = get_tree().get_root().find_child("Main", true, false)
-		var base_pos = Vector2(640, 360) # Ponto padrão / Player start
-		if main:
-			for id_procurado in ["deposito", "casa", "fogueira"]:
-				var min_d = INF
-				var achou = false
-				for e in main.get_children():
-					if (e.get("building_id") != null) and e.building_id == id_procurado:
-						var d = global_position.distance_to(e.global_position)
-						if d < min_d:
-							min_d = d
-							base_pos = e.global_position
-							achou = true
-				if achou:
-					break
-
-		var offset = Vector2(-56, 40) if get_instance_id() % 2 == 0 else Vector2(56, 40)
-		_movement_system.ir_para(self, base_pos + offset)
+		# O recurso cai no chao na frente do Guardiao (drop reservado
+		# e visivel); ele pega em seguida e carrega ate o Celeiro.
+		var dir_drop = (global_position - recurso_coletado.global_position).normalized()
+		if dir_drop == Vector2.ZERO:
+			dir_drop = Vector2.DOWN
+		_derrubar_e_pegar(str(recurso_coletado.resource_id), colhido,
+			recurso_coletado.global_position + dir_drop * 34.0 + Vector2(0, 14), false)
 	else:
-		_alvo_recurso = null
 		_state = State.IDLE
 
 
@@ -589,7 +692,7 @@ func _chegou_tarefa() -> void:
 		_state = State.GOING_TO_BASE
 		definir_estado("entregando")
 		var destino = _tarefa["destino"]
-		var pos_destino = Vector2(640, 436)
+		var pos_destino = Vector2(1920, 1996)
 		if is_instance_valid(destino):
 			pos_destino = destino.global_position + Vector2(0, 76)
 		_movement_system.ir_para(self, pos_destino)
@@ -660,6 +763,8 @@ func _executar_luta(delta: float) -> void:
 			if _cooldown_defesa <= 0.0:
 				_cooldown_defesa = 0.8
 				var dano_luta = 14 + nivel_especializacao()
+				if papel == "cacador":
+					dano_luta = int(round(float(dano_luta) * 1.6))
 				var tec = main.get_node_or_null("TecnologiaSystem")
 				if tec and tec.pesquisada("guarda_floresta"):
 					dano_luta = int(round(float(dano_luta) * 1.5))
@@ -673,8 +778,7 @@ func _executar_luta(delta: float) -> void:
 	if ordem == "lutar_seguir" and player:
 		posto = player.global_position + Vector2(64, 44)
 	elif ordem == "lutar_cacar":
-		var centros = [Vector2(640, 360), Vector2(2000, 360), Vector2(3300, 360),
-			Vector2(4576, 360), Vector2(5856, 360), Vector2(7136, 360)]
+		var centros = IlhaSystemScript.CENTROS
 		var ilha_alvo = 0
 		for i in IlhaSystemScript.PONTES.size():
 			if IlhaSystemScript.tem_ponte(main, IlhaSystemScript.PONTES[i]):

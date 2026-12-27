@@ -32,7 +32,13 @@ func _ritmo() -> float:
 		var tec = main.get_node_or_null("TecnologiaSystem") if main else null
 		if tec and tec.pesquisada("metalurgia"):
 			return 2.0
-	return 1.0
+	var ritmo = 1.0
+	var main2 = get_tree().get_root().find_child("Main", true, false) if is_inside_tree() else null
+	if main2:
+		for w in main2.get_tree().get_nodes_in_group("workers"):
+			if str(w.get("papel")) == "construtor" and global_position.distance_to(w.global_position) < 240.0:
+				ritmo += 0.5
+	return ritmo
 
 func _process(delta: float) -> void:
 	if not _def or not _inventario:
@@ -68,15 +74,15 @@ func produzir_ciclo() -> String:
 				falta -= usa_estoque
 			if falta > 0:
 				_inventario.remover(_def.consome_id, falta)
-			_inventario.dropar_no_chao(_def.producao_id, _def.producao_qtd, global_position + Vector2(0, 56))
+			_inventario.dropar_no_chao(_def.producao_id, _def.producao_qtd, global_position + Vector2(0, 56), null, "producao")
 			if building_id == "altar_chama":
 				_ganhar_folego(20.0)
 			return _def.producao_id
 		if _def.producao_alternativa_id != "":
-			_inventario.dropar_no_chao(_def.producao_alternativa_id, _def.producao_qtd, global_position + Vector2(0, 56))
+			_inventario.dropar_no_chao(_def.producao_alternativa_id, _def.producao_qtd, global_position + Vector2(0, 56), null, "producao")
 			return _def.producao_alternativa_id
 		return ""
-	_inventario.dropar_no_chao(_def.producao_id, _def.producao_qtd, global_position + Vector2(0, 56))
+	_inventario.dropar_no_chao(_def.producao_id, _def.producao_qtd, global_position + Vector2(0, 56), null, "producao")
 	return _def.producao_id
 
 ## Queima Comida e libera Essencia (+Folego). SO manual, pela
@@ -104,7 +110,7 @@ func converter_comida(manual: bool) -> int:
 	var eventos = main.get_node_or_null("EventosSystem") if main else null
 	if eventos and eventos.ativo("festival_chama"):
 		essencia += 1
-	_inventario.adicionar("essencia", essencia)
+	_inventario.dropar_recompensa("essencia", essencia, "fogueira", global_position + Vector2(0, 64))
 	_inventario.adicionar("comida_convertida", _def.conversao_comida_qtd)
 	_queima_visual = 1.2
 	_ganhar_folego(_def.conversao_folego)

@@ -110,7 +110,7 @@ func _process(delta: float) -> bool:
 			fazenda.tempo_crescimento = 0.5
 			fazenda.comida_por_colheita = 1
 			_main.add_child(fazenda)
-			fazenda.global_position = Vector2(500, 500)
+			fazenda.global_position = Vector2(1833, 2046)
 
 			_test_stage = 3
 			_awaiting_frame = true
@@ -177,7 +177,7 @@ func _process(delta: float) -> bool:
 		fazenda2.tempo_crescimento = 0.1
 		fazenda2.comida_por_colheita = 1
 		_main.add_child(fazenda2)
-		fazenda2.global_position = Vector2(600, 360)  # ao lado do Guardiao de teste
+		fazenda2.global_position = Vector2(1895, 1920)  # ao lado do Guardiao de teste
 
 		_test_stage = 8
 		_awaiting_frame = true
@@ -195,7 +195,7 @@ func _process(delta: float) -> bool:
 			# Guardiao procura recurso e deveria encontrar a Horta
 			var w1 = preload("res://scripts/core/worker.gd").new()
 			w1.name = "GuardiaoTeste"
-			w1.global_position = Vector2(580, 360)
+			w1.global_position = Vector2(1883, 1920)
 			_main.add_child(w1)
 			w1._procurar_recurso()
 			if w1._alvo_recurso == null:

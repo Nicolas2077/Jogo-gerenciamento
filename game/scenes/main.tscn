@@ -59,7 +59,7 @@ script = ExtResource("13_construcao")
 
 [node name="Player" type="CharacterBody2D" parent="."]
 script = ExtResource("1_player")
-position = Vector2(640, 360)
+position = Vector2(1920, 1920)
 collision_layer = 1
 collision_mask = 1
 
@@ -71,11 +71,11 @@ shape = SubResource("RectangleShape2D_1")
 
 [node name="Fada" type="Node2D" parent="."]
 script = ExtResource("32_fada")
-position = Vector2(696, 316)
+position = Vector2(1976, 1876)
 
 [node name="Tree1" type="StaticBody2D" parent="."]
 script = ExtResource("5_recurso")
-position = Vector2(200, 200)
+position = Vector2(1647, 1776)
 resource_id = "wood"
 quantidade_restante = 5
 
@@ -88,7 +88,7 @@ shape = SubResource("RectangleShape2D_2")
 
 [node name="Tree2" type="StaticBody2D" parent="."]
 script = ExtResource("5_recurso")
-position = Vector2(800, 400)
+position = Vector2(2019, 1956)
 resource_id = "wood"
 quantidade_restante = 3
 
@@ -101,7 +101,7 @@ shape = SubResource("RectangleShape2D_2")
 
 [node name="Rock1" type="StaticBody2D" parent="."]
 script = ExtResource("5_recurso")
-position = Vector2(1000, 200)
+position = Vector2(2143, 1776)
 resource_id = "stone"
 quantidade_restante = 4
 
@@ -123,6 +123,7 @@ script = ExtResource("11_click")
 script = ExtResource("12_hud")
 
 [node name="WoodLabel" type="Label" parent="HUD"]
+visible = false
 offset_left = 110.0
 offset_top = 10.0
 offset_right = 160.0
@@ -132,6 +133,7 @@ horizontal_alignment = 0
 vertical_alignment = 1
 
 [node name="StoneLabel" type="Label" parent="HUD"]
+visible = false
 offset_left = 220.0
 offset_top = 10.0
 offset_right = 270.0
@@ -141,6 +143,7 @@ horizontal_alignment = 0
 vertical_alignment = 1
 
 [node name="ComidaText" type="Label" parent="HUD"]
+visible = false
 offset_left = 280.0
 offset_top = 10.0
 offset_right = 330.0
@@ -149,6 +152,7 @@ text = "Comida:"
 vertical_alignment = 1
 
 [node name="ComidaLabel" type="Label" parent="HUD"]
+visible = false
 offset_left = 330.0
 offset_top = 10.0
 offset_right = 380.0
@@ -158,6 +162,7 @@ horizontal_alignment = 0
 vertical_alignment = 1
 
 [node name="WoodText" type="Label" parent="HUD"]
+visible = false
 offset_left = 20.0
 offset_top = 10.0
 offset_right = 110.0
@@ -166,6 +171,7 @@ text = "Madeira:"
 vertical_alignment = 1
 
 [node name="StoneText" type="Label" parent="HUD"]
+visible = false
 offset_left = 170.0
 offset_top = 10.0
 offset_right = 220.0
@@ -174,6 +180,7 @@ text = "Pedra:"
 vertical_alignment = 1
 
 [node name="FerroText" type="Label" parent="HUD"]
+visible = false
 offset_left = 390.0
 offset_top = 10.0
 offset_right = 440.0
@@ -182,6 +189,7 @@ text = "Ferro:"
 vertical_alignment = 1
 
 [node name="FerroLabel" type="Label" parent="HUD"]
+visible = false
 offset_left = 440.0
 offset_top = 10.0
 offset_right = 480.0
@@ -190,6 +198,7 @@ text = "0"
 vertical_alignment = 1
 
 [node name="TabuaText" type="Label" parent="HUD"]
+visible = false
 offset_left = 480.0
 offset_top = 10.0
 offset_right = 535.0
@@ -198,6 +207,7 @@ text = "Tábua:"
 vertical_alignment = 1
 
 [node name="TabuaLabel" type="Label" parent="HUD"]
+visible = false
 offset_left = 535.0
 offset_top = 10.0
 offset_right = 575.0
@@ -206,6 +216,7 @@ text = "0"
 vertical_alignment = 1
 
 [node name="EssenciaText" type="Label" parent="HUD"]
+visible = false
 offset_left = 575.0
 offset_top = 10.0
 offset_right = 645.0
@@ -214,6 +225,7 @@ text = "Essência:"
 vertical_alignment = 1
 
 [node name="EssenciaLabel" type="Label" parent="HUD"]
+visible = false
 offset_left = 645.0
 offset_top = 10.0
 offset_right = 685.0
@@ -222,6 +234,7 @@ text = "0"
 vertical_alignment = 1
 
 [node name="VidaLabel" type="Label" parent="HUD"]
+visible = false
 offset_left = 700.0
 offset_top = 10.0
 offset_right = 820.0
@@ -230,6 +243,7 @@ text = "Vida: 100/100"
 vertical_alignment = 1
 
 [node name="FolegoLabel" type="Label" parent="HUD"]
+visible = false
 offset_left = 830.0
 offset_top = 10.0
 offset_right = 1010.0
@@ -238,6 +252,7 @@ text = "Fôlego: 100"
 vertical_alignment = 1
 
 [node name="Background" type="Panel" parent="HUD"]
+visible = false
 show_behind_parent = true
 z_index = -1
 offset_left = 10.0
@@ -246,6 +261,7 @@ offset_right = 1020.0
 offset_bottom = 45.0
 
 [node name="BuildPanel" type="PanelContainer" parent="HUD"]
+visible = false
 offset_left = 10.0
 offset_top = 55.0
 offset_right = 1270.0
@@ -352,6 +368,7 @@ flat = false
 focus_mode = 2
 
 [node name="GuardioesLabel" type="Label" parent="HUD"]
+visible = false
 offset_left = 10.0
 offset_top = 110.0
 offset_right = 210.0
@@ -361,6 +378,7 @@ horizontal_alignment = 0
 vertical_alignment = 1
 
 [node name="CristalLabel" type="Label" parent="HUD"]
+visible = false
 offset_left = 1020.0
 offset_top = 10.0
 offset_right = 1140.0
@@ -369,6 +387,7 @@ text = "Cristal: 0"
 vertical_alignment = 1
 
 [node name="PeriodoLabel" type="Label" parent="HUD"]
+visible = false
 offset_left = 1150.0
 offset_top = 10.0
 offset_right = 1270.0
@@ -377,6 +396,7 @@ text = "Dia"
 vertical_alignment = 1
 
 [node name="MissaoLabel" type="Label" parent="HUD"]
+visible = false
 offset_left = 10.0
 offset_top = 185.0
 offset_right = 520.0
@@ -385,6 +405,7 @@ text = ""
 vertical_alignment = 1
 
 [node name="ObjetivoLabel" type="Label" parent="HUD"]
+visible = false
 offset_left = 10.0
 offset_top = 150.0
 offset_right = 390.0
@@ -477,27 +498,27 @@ script = ExtResource("22_tecnologia")
 script = ExtResource("23_missoes")
 
 [node name="Anciao" type="Node2D" parent="."]
-position = Vector2(760, 300)
+position = Vector2(1994, 1866)
 script = ExtResource("24_anciao")
 npc_id = "arvore_ancia"
 
 [node name="MercadorErrante" type="Node2D" parent="."]
-position = Vector2(500, 220)
+position = Vector2(1833, 1794)
 script = ExtResource("24_anciao")
 npc_id = "mercador_errante"
 
 [node name="PescadoraDoLago" type="Node2D" parent="."]
-position = Vector2(1120, 470)
+position = Vector2(2218, 2019)
 script = ExtResource("24_anciao")
 npc_id = "pescadora_lago"
 
 [node name="FerreiroDeCasca" type="Node2D" parent="."]
-position = Vector2(1850, 300)
+position = Vector2(3107, 1866)
 script = ExtResource("24_anciao")
 npc_id = "ferreiro_casca"
 
 [node name="CurandeiraDasFlores" type="Node2D" parent="."]
-position = Vector2(3050, 300)
+position = Vector2(2405, 2974)
 script = ExtResource("24_anciao")
 npc_id = "curandeira_flores"
 

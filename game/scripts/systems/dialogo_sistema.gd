@@ -141,14 +141,14 @@ func _executar_acao_final() -> void:
 			if _inventario.consultar(def.entrega_id) >= def.entrega_qtd:
 				_inventario.remover(def.entrega_id, def.entrega_qtd)
 				for res_id in def.recompensa.keys():
-					_inventario.adicionar(res_id, int(def.recompensa[res_id]))
+					_inventario.dropar_recompensa(res_id, int(def.recompensa[res_id]), "npc")
 				_definir_estado(_npc_id, 2)
 				emit_signal("aviso_exibido", "Missao entregue: " + def.missao_titulo + "! Recompensa recebida.")
 		"trocar":
 			if _inventario.consultar("comida") >= def.entrega_qtd:
 				_inventario.remover("comida", def.entrega_qtd)
 				for res_id in def.recompensa.keys():
-					_inventario.adicionar(res_id, int(def.recompensa[res_id]))
+					_inventario.dropar_recompensa(res_id, int(def.recompensa[res_id]), "npc")
 				_inventario.adicionar("npc_mercador_trocas", 1)
 				emit_signal("aviso_exibido", "Troca com o Mercador Errante: +2 Cristal!")
 		"aceitar_missao", "entregar_missao":

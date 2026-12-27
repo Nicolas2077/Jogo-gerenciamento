@@ -59,7 +59,7 @@ func craftar(id_consumivel: String) -> bool:
 		return false
 	for res_id in def.custo.keys():
 		_inventario.remover(res_id, int(def.custo[res_id]))
-	_inventario.adicionar(id_consumivel, 1)
+	_inventario.dropar_recompensa(id_consumivel, 1, "craft")
 	emit_signal("aviso_exibido", "Preparou 1 " + def.nome + " (Mochila)!")
 	return true
 
@@ -81,7 +81,7 @@ func usar(id_consumivel: String) -> bool:
 	if def.recarga_folego > 0:
 		player.folego = minf(player.folego + def.recarga_folego * multiplicador, player.folego_maximo())
 	if def.ganha_essencia > 0:
-		_inventario.adicionar("essencia", def.ganha_essencia)
+		_inventario.dropar_recompensa("essencia", def.ganha_essencia, "consumivel")
 	if def.buff_dano_tiros > 0:
 		_inventario.adicionar("flechas_buff", def.buff_dano_tiros)
 	emit_signal("aviso_exibido", "Usou " + def.nome + ": " + def.efeito)

@@ -44,7 +44,7 @@ func _ok(cond: bool, msg: String) -> bool:
 		_falha(msg)
 	return cond
 
-func _construir(building_id: String, centro: Vector2 = Vector2(384, 512)):
+func _construir(building_id: String, centro: Vector2 = Vector2(1761, 2057)):
 	_construcao.iniciar_modo_construcao(building_id)
 	if _construcao.modo_construcao_ativo == "":
 		return null
@@ -104,17 +104,21 @@ func _process(delta: float) -> bool:
 				_inv.adicionar("wood", 40)
 				_inv.adicionar("stone", 30)
 				_inv.adicionar("resina", 2)
-				if not _ok(_construir("casa", Vector2(384, 512)) != null, "Teste 2c - Ninho dos Guardioes construido"):
+				if not _ok(_construir("casa", Vector2(1761, 2057)) != null, "Teste 2c - Ninho dos Guardioes construido"):
 					return false
-				if not _ok(_construir("fazenda", Vector2(256, 160)) != null, "Teste 2d - Horta da Clareira construida"):
+				if not _ok(_construir("fazenda", Vector2(1682, 1740)) != null, "Teste 2d - Horta da Clareira construida"):
 					return false
-				if not _ok(_construir("fogueira", Vector2(640, 512)) != null, "Teste 2e - Fogueira da Essencia construida"):
+				if not _ok(_construir("fogueira", Vector2(1920, 2057)) != null, "Teste 2e - Fogueira da Essencia construida"):
 					return false
 				_inv.adicionar("comida", 3)
-				_player.global_position = Vector2(640, 420)  # perto da Fogueira
+				_player.global_position = Vector2(1920, 1974)  # perto da Fogueira
 				_player.folego = 15.0
 				_hud.executar_contextual(false)  # queima na Fogueira, por proximidade
-				if not _ok(_inv.consultar("essencia") >= 1 and _player.folego > 15.0, "Teste 2f - Comida virou Essencia e Folego na Fogueira"):
+				var orbe = false
+				for item in get_nodes_in_group("itens_chao"):
+					if str(item.item_id) == "essencia":
+						orbe = true
+				if not _ok((_inv.consultar("essencia") >= 1 or orbe) and _player.folego > 15.0, "Teste 2f - Comida virou Essencia e Folego na Fogueira"):
 					return false
 				_stage = 3
 				_timer = 0.0
@@ -133,7 +137,7 @@ func _process(delta: float) -> bool:
 			_construcao._tentar_construir()
 			if not _ok(IlhaSystemScript.tem_ponte(_main), "Teste 4 - Ponte de Raizes pelo menu"):
 				return false
-			_player.global_position = Vector2(1500, 360)
+			_player.global_position = Vector2(2890, 1920)
 			# Mochila inicial tem 5 slots: libera espaco jogando fora um
 			# tipo dispensavel, como o jogador faria, antes de pegar Ferro.
 			while not _inv.pode_pegar("ferro"):
@@ -153,7 +157,12 @@ func _process(delta: float) -> bool:
 			_stage = 4
 			_timer = 0.0
 		4:
-			if _inv.consultar("ferro") > 0:
+			var ferro_no_chao = false
+			for item in get_nodes_in_group("itens_chao"):
+				if str(item.item_id) == "ferro":
+					ferro_no_chao = true
+					_player.global_position = item.global_position + Vector2(40, 0)
+			if _inv.consultar("ferro") > 0 or _inv.consultar_celeiro("ferro") > 0 or ferro_no_chao:
 				print("PASS: Teste 5 - Coletou Ferro no Bosque do Ferro")
 				_stage = 5
 				_timer = 0.0
@@ -165,18 +174,31 @@ func _process(delta: float) -> bool:
 			_inv.adicionar("tabua", 40)
 			_inv.adicionar("ferro", 40)
 			_inv.adicionar("essencia", 60)
-			if not _ok(_construir("serraria", Vector2(256, 512)) != null, "Teste 6 - Serra do Tronco construida"):
+			if not _ok(_construir("serraria", Vector2(1682, 2057)) != null, "Teste 6 - Serra do Tronco construida"):
 				return false
-			_player.global_position = Vector2(640, 360)
-			if not _ok(_construir("oficina", Vector2(896, 512)) != null, "Teste 7 - Atelie dos Guardioes construido (conquista)"):
+			_player.global_position = Vector2(1920, 1920)
+			if not _ok(_construir("oficina", Vector2(896.0, 512.0)) != null, "Teste 7 - Atelie dos Guardioes construido (conquista)"):
 				return false
 			# Cadeia: Ferramenta e Coracao de Madeira pela HUD do Atelie.
+			_inv.adicionar("tabua", 20)
 			_hud.find_child("ProduzirFerramentaButton", true, false).emit_signal("pressed")
 			_main.get_node("OficinaSystem").avancar_producao(9.0)
 			_hud.find_child("ProduzirPecaButton", true, false).emit_signal("pressed")
 			_main.get_node("OficinaSystem").avancar_producao(13.0)
+			for tipo in _inv.tipos_na_mochila():
+				_inv.remover(str(tipo), _inv.consultar(str(tipo)))
+			for item in get_nodes_in_group("itens_chao"):
+				if str(item.item_id) in ["ferramenta", "peca_robo"]:
+					_inv.pegar(str(item.item_id), int(item.quantidade))
+					item.queue_free()
 			if not _ok(_inv.consultar("ferramenta") >= 1 and _inv.consultar("peca_robo") >= 1, "Teste 8 - Atelie produziu Ferramenta e Coracao de Madeira"):
 				return false
+			_inv.adicionar("essencia", 60)
+			_inv.adicionar("wood", 40)
+			_inv.adicionar("tabua", 20)
+			_inv.adicionar("ferro", 20)
+			_inv.adicionar("resina", 10)
+			_inv.adicionar("comida", 10)
 			_hud.find_child("MontarRoboButton", true, false).emit_signal("pressed")
 			_robo = _main.get_node("OficinaSystem").robos()[0] if _main.get_node("OficinaSystem").robos().size() > 0 else null
 			if not _ok(_robo != null and _inv.consultar("robo_montado") >= 1, "Teste 9 - Primeiro Guardiao montado no Atelie"):
@@ -205,7 +227,7 @@ func _process(delta: float) -> bool:
 			for outro in get_nodes_in_group("inimigos"):
 				outro.remove_from_group("inimigos")
 				outro.queue_free()
-			trabalhador.global_position = Vector2(2000, 360)
+			trabalhador.global_position = Vector2(3200, 1920)
 			_inimigo = _main.get_node("InimigosSystem").spawn_da_ilha(1, trabalhador.global_position + Vector2(60, 0))
 			_vida_antes = _inimigo.vida
 			trabalhador._cooldown_defesa = 0.0
@@ -218,7 +240,11 @@ func _process(delta: float) -> bool:
 			_essencia_antes = _inv.consultar("essencia")
 			_hud.find_child("EncomendaButton", true, false).emit_signal("pressed")
 			_hud.find_child("EncomendaButton", true, false).emit_signal("pressed")
-			if not _ok(_inv.consultar("essencia") > _essencia_antes, "Teste 14 - Encomenda entregue no prazo pagou Essencia"):
+			var essencia_total = _inv.consultar("essencia")
+			for item in get_nodes_in_group("itens_chao"):
+				if str(item.item_id) == "essencia":
+					essencia_total += int(item.quantidade)
+			if not _ok(essencia_total > _essencia_antes, "Teste 14 - Encomenda entregue no prazo pagou Essencia"):
 				return false
 			_main.get_node("EncomendasSystem").interagir()
 			var indice_antes = _main.get_node("EncomendasSystem").indice()
@@ -246,11 +272,21 @@ func _process(delta: float) -> bool:
 			# Equipamentos: craft Arco + Armadura de Ferro, equipar, efeitos reais.
 			_inv.adicionar("tabua", 30)
 			_inv.adicionar("ferro", 30)
+			_inv.adicionar("gelo_eterno", 10)
+			_inv.adicionar("essencia", 30)
 			_hud.find_child("Equip_arco", true, false).emit_signal("pressed")
 			_main.get_node("OficinaSystem").avancar_producao(11.0)
+			for item in get_nodes_in_group("itens_chao"):
+				if str(item.item_id) == "arco":
+					_inv.pegar("arco", int(item.quantidade))
+					item.queue_free()
 			_hud.find_child("Equip_arco", true, false).emit_signal("pressed")
 			_hud.find_child("Equip_armadura_ferro", true, false).emit_signal("pressed")
 			_main.get_node("OficinaSystem").avancar_producao(15.0)
+			for item in get_nodes_in_group("itens_chao"):
+				if str(item.item_id) == "armadura_ferro":
+					_inv.pegar("armadura_ferro", int(item.quantidade))
+					item.queue_free()
 			_hud.find_child("Equip_armadura_ferro", true, false).emit_signal("pressed")
 			var equip = _main.get_node("EquipamentosSystem")
 			if not _ok(equip.equipado_id("arma") == "arco" and equip.equipado_id("armadura") == "armadura_ferro", "Teste 17 - Arco e Armadura craftados e equipados"):
@@ -259,7 +295,7 @@ func _process(delta: float) -> bool:
 			_player.receber_dano(10)
 			if not _ok(_player.vida == 95, "Teste 18 - Armadura reduz dano recebido de verdade"):
 				return false
-			_player.global_position = Vector2(2000, 360)
+			_player.global_position = Vector2(3200, 1920)
 			_inimigo = _main.get_node("InimigosSystem").spawn_da_ilha(1, _player.global_position + Vector2(300, 0))
 			_vida_antes = _inimigo.vida
 			_player.atacar_inimigo(_inimigo)

@@ -106,7 +106,7 @@ func verificar() -> int:
 		if metrica_atual(str(desafio["metrica"])) >= int(desafio["meta"]):
 			inventario.adicionar("desafio_pago_" + str(desafio["id"]), 1)
 			for item_id in desafio["recompensa"].keys():
-				inventario.adicionar(str(item_id), int(desafio["recompensa"][item_id]))
+				inventario.dropar_recompensa(str(item_id), int(desafio["recompensa"][item_id]), "desafio")
 			var xp_sys = get_parent().get_node_or_null("XpSystem")
 			if xp_sys:
 				xp_sys.ganhar(25, "desafio")

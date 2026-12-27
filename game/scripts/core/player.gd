@@ -59,14 +59,30 @@ func _hab(id_hab: String) -> bool:
 	var hab = get_node_or_null("/root/Main/HabilidadesSystem")
 	return hab != null and hab.tem(id_hab)
 
+func _colecao(chave: String) -> bool:
+	return _inventario != null and _inventario.consultar(chave) > 0
+
 func folego_maximo() -> float:
 	var base = _espirito.folego_maximo if _espirito else 100.0
 	var equipamentos = get_node_or_null("/root/Main/EquipamentosSystem")
 	var bonus_equip = equipamentos.bonus_folego_total() if equipamentos else 0.0
-	return base + (50.0 if _hab("vento1") else 0.0) + bonus_equip
+	var bonus_colecao = 0.0
+	if _colecao("emblema_ponte_raizes"):
+		bonus_colecao += 10.0
+	if _colecao("emblema_fogueira_acesa"):
+		bonus_colecao += 15.0
+	if _colecao("reliquia_gelo_eterno_puro"):
+		bonus_colecao += 30.0
+	if _colecao("reliquia_essencia_primordial"):
+		bonus_colecao += 30.0
+	return base + (50.0 if _hab("vento1") else 0.0) + bonus_equip + bonus_colecao
 
 func get_speed() -> float:
 	var resultado = speed * (1.25 if _hab("vento2a") else 1.0)
+	if _colecao("emblema_amigo_bichinhos"):
+		resultado *= 1.05
+	if _colecao("reliquia_biblioteca_viva"):
+		resultado *= 1.10
 	var equipamentos = get_node_or_null("/root/Main/EquipamentosSystem")
 	if equipamentos and equipamentos.equipado_id("botas") == "botas_fibra":
 		resultado *= 1.2  # Botas de Fibra
@@ -77,6 +93,12 @@ func get_speed() -> float:
 func receber_dano(qtd: int, _atacante = null) -> void:
 	var equipamentos = get_node_or_null("/root/Main/EquipamentosSystem")
 	var defesa = equipamentos.defesa_total() if equipamentos else 0
+	if _colecao("emblema_primeiro_guardiao"):
+		defesa += 1
+	if _colecao("reliquia_coracao_madeira_antiga"):
+		defesa += 2
+	if _colecao("reliquia_obsidiana_viva"):
+		defesa += 3
 	vida -= maxi(1, qtd - defesa)
 	if vida <= 0:
 		definir_estado("caido")
@@ -88,7 +110,7 @@ func receber_dano(qtd: int, _atacante = null) -> void:
 		_alvo_ataque = null
 		if _movement_system:
 			_movement_system.parar(self)
-		global_position = Vector2(640, 360)
+		global_position = Vector2(1920, 1920)
 		var construcao = get_node_or_null("/root/Main/ConstrucaoSystem")
 		if construcao:
 			construcao.emit_signal("aviso_exibido", "Sua chama apagou... voce renasceu na base.")
@@ -97,7 +119,7 @@ func _perto_da_base() -> bool:
 	if not _espirito:
 		return true
 	var raio = _espirito.raio_base * (2.0 if _hab("raiz3") else 1.0)
-	if global_position.distance_to(Vector2(640, 360)) <= raio:
+	if global_position.distance_to(Vector2(1920, 1920)) <= raio:
 		return true
 	var main = get_tree().get_root().find_child("Main", true, false)
 	if main:
@@ -303,6 +325,12 @@ func _tentar_golpe() -> void:
 			dano_golpe += 10
 		var alvo_golpe = _alvo_ataque
 		definir_estado("atacando")
+		if _colecao("emblema_chama_valente"):
+			dano_golpe += 3
+		if _colecao("reliquia_cristal_anciao"):
+			dano_golpe += 8
+		if _colecao("reliquia_essencia_primordial"):
+			dano_golpe += 12
 		alvo_golpe.receber_dano(dano_golpe, self)
 		if (arma and arma.id == "cajado") or (_hab("chama2b") and is_instance_valid(alvo_golpe)):
 			for outro in get_tree().get_nodes_in_group("inimigos"):
@@ -337,7 +365,7 @@ func _on_chegou(alvo: Node2D) -> void:
 			# Colheita instantanea da fazenda
 			var comida_qtd = _alvo_coleta.colher()
 			if comida_qtd > 0 and _inventario:
-				_inventario.adicionar("comida", comida_qtd)
+				_inventario.dropar_no_chao("comida", comida_qtd, _alvo_coleta.global_position + Vector2(0, 52), null, "espirito")
 				if _espirito:
 					folego = minf(folego + _espirito.bonus_por_coleta * 2.0, folego_maximo())
 			_alvo_coleta = null
@@ -384,6 +412,9 @@ func _iniciar_coleta(recurso) -> void:
 
 	_esta_coletando = true
 	_tempo_coleta = 0.0
+	var visual_recurso = recurso.get_node_or_null("ResourceVisual")
+	if visual_recurso and visual_recurso.has_method("balancar"):
+		visual_recurso.balancar()
 
 	if recurso.definition != null:
 		_tempo_coleta_total = recurso.definition.tempo_coleta
@@ -471,7 +502,7 @@ func _physics_process(delta: float) -> void:
 			if tec_pesca and tec_pesca.pesquisada("pesca_avancada"):
 				qtd_pesca = 2
 			if _inventario:
-				_inventario.pegar_ou_chao("comida", qtd_pesca, global_position)
+				_inventario.pegar_ou_chao("comida", qtd_pesca, global_position, "pesca")
 			if _espirito:
 				folego = minf(folego + _espirito.bonus_por_coleta, folego_maximo())
 			var construcao_pesca = get_node_or_null("/root/Main/ConstrucaoSystem")
@@ -487,7 +518,11 @@ func _physics_process(delta: float) -> void:
 		_cancelar_coleta_atual()
 		if _movement_system:
 			_movement_system.parar(self)
-		velocity = input_dir * get_speed()
+		# Fluidez: acelera suave, sem tranco nem deslize.
+		velocity = velocity.move_toward(input_dir * get_speed(), 3400.0 * delta)
+		move_and_slide()
+	elif not (_movement_system and self in _movement_system._moving_nodes) and velocity.length() > 1.0:
+		velocity = velocity.move_toward(Vector2.ZERO, 2800.0 * delta)
 		move_and_slide()
 	elif not (_movement_system and self in _movement_system._moving_nodes):
 		if _esta_coletando and is_instance_valid(_alvo_coleta):
@@ -502,22 +537,40 @@ func _finalizar_coleta() -> void:
 		_cancelar_coleta_atual()
 		return
 
-	if _inventario and not _inventario.pode_pegar(str(_alvo_coleta.get("resource_id"))):
-		_inventario.emit_signal("mochila_cheia", str(_alvo_coleta.get("resource_id")))
-		_cancelar_coleta_atual()
-		return
-	var colhido = _alvo_coleta.coletar(1)
+	# Coletar SEMPRE derruba o item no chao (mesmo com a mochila
+	# cheia: o drop fica esperando). Nada entra direto na HUD.
+	var recurso_coletado = _alvo_coleta
+	var colhido = recurso_coletado.coletar(1)
 	if colhido > 0 and _inventario:
-		_inventario.adicionar(_alvo_coleta.resource_id, colhido)
+		var dir_drop = (global_position - recurso_coletado.global_position).normalized()
+		if dir_drop == Vector2.ZERO:
+			dir_drop = Vector2.DOWN
+		_inventario.dropar_no_chao(str(recurso_coletado.resource_id), colhido,
+			recurso_coletado.global_position + dir_drop * 30.0 + Vector2(0, 14), null, "espirito")
 		if _espirito:
 			folego = minf(folego + _espirito.bonus_por_coleta, folego_maximo())
 
-	if _alvo_coleta.quantidade_restante <= 0 or not is_instance_valid(_alvo_coleta):
+	if not is_instance_valid(recurso_coletado) or recurso_coletado.quantidade_restante <= 0:
 		_alvo_coleta = null
 		_esta_coletando = false
 		_tempo_coleta = 0.0
+		# Coleta fluindo: segurando o clique, emenda no proximo recurso
+		# perto sem parar o personagem nem pedir outro clique.
+		if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			var proximo = null
+			var menor = 260.0
+			for node in get_tree().get_nodes_in_group("recursos"):
+				if node.get("resource_id") != null and node.quantidade_restante > 0:
+					var d = global_position.distance_to(node.global_position)
+					if d < menor:
+						menor = d
+						proximo = node
+			if proximo:
+				ir_para_recurso(proximo)
 	else:
+		# Ciclo continuo: mal soltou o drop, ja comeca o proximo.
 		_tempo_coleta = 0.0
+		_esta_coletando = false
 		_iniciar_coleta(_alvo_coleta)
 
 

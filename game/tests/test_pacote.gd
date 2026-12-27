@@ -49,7 +49,7 @@ func _construir(building_id: String, centro: Vector2 = Vector2.ZERO):
 		for raio in [0, 64, 128, 192, 256]:
 			for dx in range(-raio, raio + 1, 64):
 				for dy in range(-raio, raio + 1, 64):
-					var pos = (centro if centro != Vector2.ZERO else Vector2(384, 512)) + Vector2(dx, dy)
+					var pos = (centro if centro != Vector2.ZERO else Vector2(1761, 2057)) + Vector2(dx, dy)
 					if _construcao._validar_posicao(pos, def):
 						_construcao._fantasma.global_position = pos
 						_construcao._tentar_construir()
@@ -78,7 +78,7 @@ func _process(delta: float) -> bool:
 			var ferro_ilha = 0
 			var arvores_ilha = 0
 			for c in _main.get_children():
-				if (c.get("resource_id") != null) and c.global_position.x > IlhaSystemScript.AGUA_X1:
+				if (c.get("resource_id") != null) and IlhaSystemScript.lado(c.global_position) == 1:
 					if c.resource_id == "ferro":
 						ferro_ilha += 1
 					if c.resource_id == "wood":
@@ -88,15 +88,15 @@ func _process(delta: float) -> bool:
 				return false
 			print("PASS: Teste 1 - Ilha nova com arvores e veios de Ferro")
 			# Sem ponte, clicar do outro lado para na margem
-			_player.global_position = Vector2(640, 360)
-			_player.handle_click(Vector2(1700, 360))
+			_player.global_position = Vector2(1920, 1920)
+			_player.handle_click(Vector2(3200, 1920))
 			_stage = 2
 			_timer = 0.0
 		2:
 			if _timer < 3.5:
 				return false
-			if _player.global_position.x >= IlhaSystemScript.AGUA_X0:
-				_falha("Sem ponte o jogador atravessou a agua: x=" + str(_player.global_position.x))
+			if IlhaSystemScript.lado(_player.global_position) == 1:
+				_falha("Sem ponte o jogador atravessou a agua: pos=" + str(_player.global_position))
 				return false
 			print("PASS: Teste 2 - Sem Ponte ninguem atravessa a agua")
 			# Constroi a Ponte pelo menu + painel de info
@@ -142,9 +142,9 @@ func _process(delta: float) -> bool:
 			_inv.adicionar("stone", 60)
 			_inv.adicionar("tabua", 10)
 			_inv.adicionar("ferro", 10)
-			var serraria = _construir("serraria", Vector2(320, 512))
-			var pedreira = _construir("pedreira", Vector2(640, 512))
-			var fazenda = _construir("fazenda", Vector2(320, 160))
+			var serraria = _construir("serraria", Vector2(1722, 2057))
+			var pedreira = _construir("pedreira", Vector2(1850, 2057))
+			var fazenda = _construir("fazenda", Vector2(1722, 1740))
 			if not serraria or not pedreira or not fazenda:
 				_falha("Serraria/Pedreira/Fazenda nao construiram")
 				return false
@@ -178,7 +178,7 @@ func _process(delta: float) -> bool:
 			_timer = 0.0
 		6:
 			# Producao dropa no chao: fica perto da Serraria pra auto-coleta.
-			_player.global_position = Vector2(320, 568)
+			_player.global_position = Vector2(1722, 2107)
 			if _timer < 2.2:
 				return false
 			if _inv.consultar("tabua") <= _tabua_antes:
@@ -189,12 +189,12 @@ func _process(delta: float) -> bool:
 				return false
 			print("PASS: Teste 7 - Serra faz Tabua e Pedreira gera Pedra sozinhas")
 			# Inimigo surge, persegue e ataca
-			_player.global_position = Vector2(2000, 360)
+			_player.global_position = Vector2(3200, 1920)
 			_player.vida = _player.vida_maxima
 			for w in get_nodes_in_group("workers"):
-				w.global_position = Vector2(160, 640)
+				w.global_position = Vector2(1622, 2172)
 			_vida_antes = _player.vida
-			_inimigo = _main.get_node("InimigosSystem").spawn_inimigo(Vector2(2240, 360))
+			_inimigo = _main.get_node("InimigosSystem").spawn_inimigo(Vector2(3349, 1920))
 			if not _inimigo:
 				_falha("Inimigo nao surgiu")
 				return false
@@ -207,6 +207,10 @@ func _process(delta: float) -> bool:
 				_inv.adicionar("ferro", 5)
 				_inv.adicionar("tabua", 5)
 				_main.get_node("HUD/BuildPanel/BuildButtons/EspadaButton").emit_signal("pressed")
+				for item in get_nodes_in_group("itens_chao"):
+					if str(item.item_id) == "espada":
+						_inv.pegar("espada", int(item.quantidade))
+						item.queue_free()
 				if not _main.get_node("FerramentaSystem").tem("espada"):
 					_falha("Espada nao foi comprada pela HUD")
 					return false
@@ -241,7 +245,7 @@ func _process(delta: float) -> bool:
 			# Espirito: folego desce longe da base, sem Essencia p/ respirar
 			while _inv.consultar("essencia") > 0:
 				_inv.remover("essencia", _inv.consultar("essencia"))
-			_player.global_position = Vector2(2600, 360)  # longe do Moinho, que recarrega Folego
+			_player.global_position = Vector2(3572, 1920)  # longe do Moinho, que recarrega Folego
 			_player.folego = 20.0
 			_folego_antes = _player.folego
 			_stage = 10
@@ -267,7 +271,7 @@ func _process(delta: float) -> bool:
 				_falha("Sem folego deveria perder vida devagar, sem morrer de repente")
 				return false
 			print("PASS: Teste 11 - Sem folego fica lento e perde vida devagar")
-			_player.global_position = Vector2(640, 360)
+			_player.global_position = Vector2(1920, 1920)
 			_folego_antes = _player.folego
 			_stage = 12
 			_timer = 0.0
@@ -321,7 +325,7 @@ func _process(delta: float) -> bool:
 			if not dia_noite.eh_noite() or dia_noite.color.r >= 0.9:
 				_falha("Noite nao escureceu o mundo")
 				return false
-			var inimigo_noite = _main.get_node("InimigosSystem").spawn_inimigo(Vector2(1800, 160))
+			var inimigo_noite = _main.get_node("InimigosSystem").spawn_inimigo(Vector2(3076, 1740))
 			if not inimigo_noite or inimigo_noite.vida_maxima != 45:
 				_falha("Inimigo da noite nao nasceu mais forte")
 				return false
@@ -338,16 +342,16 @@ func _process(delta: float) -> bool:
 				return false
 			var w = preload("res://scripts/core/worker.gd").new()
 			w.name = "GuardiaoTeste"
-			w.global_position = Vector2(580, 360)
+			w.global_position = Vector2(1883, 1920)
 			_main.add_child(w)
 			if w.get_speed() <= w.speed:
 				_falha("Tecnologia nao acelerou o Guardiao")
 				return false
 			print("PASS: Teste 15 - Tecnologia pesquisada acelera Guardioes")
 			# Pesca clicando na agua da margem
-			_player.global_position = Vector2(1200, 360)
+			_player.global_position = Vector2(2450, 1920)
 			_drop_antes = {"comida": _inv.consultar("comida")}
-			_player.handle_click(Vector2(1376, 360))
+			_player.handle_click(IlhaSystemScript.centro_ponte("ponte"))
 			_stage = 15
 			_timer = 0.0
 		15:
@@ -374,7 +378,7 @@ func _process(delta: float) -> bool:
 			_main.get_node("ClimaSystem").comecar_chuva()
 			while _inv.consultar("essencia") > 0:
 				_inv.remover("essencia", _inv.consultar("essencia"))
-			_player.global_position = Vector2(2600, 360)  # longe do Moinho, que recarrega Folego
+			_player.global_position = Vector2(3572, 1920)  # longe do Moinho, que recarrega Folego
 			_player.folego = 50.0
 			_folego_antes = 50.0
 			_inimigo = fazenda_chuva
@@ -392,10 +396,10 @@ func _process(delta: float) -> bool:
 			_main.get_node("ClimaSystem").parar_chuva()
 			print("PASS: Teste 17 - Chuva acelera Horta e drena Folego")
 			# Missao da Arvore Ancia pela conversa (clique nela + avancar dialogo)
-			_player.global_position = Vector2(700, 300)
+			_player.global_position = Vector2(1957, 1866)
 			_inv.adicionar("comida", 5)
 			_drop_antes = {"essencia": _inv.consultar("essencia")}
-			_player.handle_click(Vector2(760, 300))
+			_player.handle_click(Vector2(1994, 1866))
 			var dialogo = _main.get_node("DialogoSystem")
 			if not dialogo.aberto():
 				_falha("Dialogo com a Arvore Ancia nao abriu")
@@ -405,10 +409,14 @@ func _process(delta: float) -> bool:
 			if not _main.get_node("MissoesSystem").ativa():
 				_falha("Missao nao foi aceita pela conversa")
 				return false
-			_player.handle_click(Vector2(760, 300))
+			_player.handle_click(Vector2(1994, 1866))
 			while dialogo.aberto():
 				dialogo.avancar()
-			if _main.get_node("MissoesSystem").indice() != 1 or _inv.consultar("essencia") <= _drop_antes["essencia"]:
+			var essencia_recompensa = _inv.consultar("essencia")
+			for item in get_nodes_in_group("itens_chao"):
+				if str(item.item_id) == "essencia":
+					essencia_recompensa += int(item.quantidade)
+			if _main.get_node("MissoesSystem").indice() != 1 or essencia_recompensa <= _drop_antes["essencia"]:
 				_falha("Missao nao concluiu com recompensa")
 				return false
 			print("PASS: Teste 18 - Missao da Arvore Ancia aceita e entregue pela conversa")
@@ -420,7 +428,7 @@ func _process(delta: float) -> bool:
 				_falha("Ponte do Cristal nao construiu")
 				return false
 			print("PASS: Teste 19 - Ponte de Raizes de Cristal construida")
-			_player.global_position = Vector2(2850, 360)
+			_player.global_position = Vector2(2281, 3028)
 			_player.vida = _player.vida_maxima
 			_stage = 18
 			_timer = 0.0

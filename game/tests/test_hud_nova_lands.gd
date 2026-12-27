@@ -10,8 +10,8 @@ func _initialize() -> void:
 	var hud = cena.get_node("HUD")
 	# Balao de quests proprio, sem letra solta sobre o mundo
 	var balao = cena.get_node_or_null("HUD/BalaoQuests")
-	if not balao or not balao.visible:
-		print("FAIL: balao de quests nao aparece")
+	if not balao or balao.visible:
+		print("FAIL: balao de quests devia comecar fechado (tela limpa)")
 		falhas += 1
 	else:
 		var objetivo = cena.get_node_or_null("HUD/BalaoQuests/VBoxContainer/ObjetivoLabel")
@@ -22,7 +22,7 @@ func _initialize() -> void:
 			print("FAIL: objetivo fora do balao ou vazio")
 			falhas += 1
 		else:
-			print("PASS: quest no balao: ", objetivo.text)
+			print("PASS: quest guardada no balao fechado: ", objetivo.text)
 	# Painel lateral: categorias, nivel bloqueia, cinza sem recurso, claro com
 	var painel = cena.get_node("HUD/BuildPanel")
 	if painel.visible:
@@ -83,11 +83,11 @@ func _initialize() -> void:
 	# Clareira sem inimigos: tempo simulado + invasao + spawn direto
 	var inimigos = cena.get_node("InimigosSystem")
 	var player = cena.get_node("Player")
-	player.global_position = Vector2(640, 360)
+	player.global_position = Vector2(1920, 1920)
 	for i in 5:
 		inimigos.surgir()
 	cena.get_node("EventosSystem").disparar("invasao_noturna")
-	var direto = inimigos.spawn_inimigo(Vector2(700, 360))
+	var direto = inimigos.spawn_inimigo(Vector2(1957, 1920))
 	await create_timer(0.5).timeout
 	var na_vila = 0
 	for e in get_nodes_in_group("inimigos"):
@@ -100,13 +100,13 @@ func _initialize() -> void:
 		print("PASS: Clareira sem inimigos (surgir, invasao e spawn direto barrados)")
 	# Ilha do Ferro continua com inimigo e drop
 	var ferro_antes = inv.consultar("ferro") + inv.consultar("essencia")
-	var inimigo = inimigos.spawn_da_ilha(1, Vector2(2000, 300))
+	var inimigo = inimigos.spawn_da_ilha(1, Vector2(3200, 1860))
 	if not inimigo:
 		print("FAIL: inimigo nao surgiu no Bosque do Ferro")
 		falhas += 1
 	else:
 		# Perto do drop e com slot livre na mochila de 5, como jogador.
-		player.global_position = Vector2(1960, 300)
+		player.global_position = Vector2(3175, 1866)
 		while not inv.pode_pegar("ferro") and not inv.pode_pegar("essencia"):
 			var liberou = false
 			for tipo in inv.tipos_na_mochila():
@@ -117,8 +117,10 @@ func _initialize() -> void:
 			if not liberou:
 				break
 		inimigo.receber_dano(9999)
-		await create_timer(0.5).timeout
-		if inv.consultar("ferro") + inv.consultar("essencia") <= ferro_antes:
+		await create_timer(0.4).timeout
+		var drop_no_chao = get_nodes_in_group("itens_chao").size() > 0
+		await create_timer(2.0).timeout
+		if not drop_no_chao or inv.consultar("ferro") + inv.consultar("essencia") <= ferro_antes:
 			print("FAIL: inimigo do Ferro nao dropou item")
 			falhas += 1
 		else:

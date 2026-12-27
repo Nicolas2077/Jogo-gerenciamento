@@ -67,7 +67,7 @@ func interagir() -> bool:
 	for res_id in e.entrega.keys():
 		_inventario.remover(res_id, int(e.entrega[res_id]))
 	for res_id in e.recompensa.keys():
-		_inventario.adicionar(res_id, int(e.recompensa[res_id]))
+		_inventario.dropar_recompensa(res_id, int(e.recompensa[res_id]), "encomenda")
 	_avancar()
 	emit_signal("aviso_exibido", "Encomenda entregue: " + e.titulo + "! Recompensa paga.")
 	return true

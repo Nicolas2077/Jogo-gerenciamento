@@ -81,7 +81,7 @@ func _process(delta: float) -> bool:
 
 	if _test_stage == 5:
 		# Simula posição válida
-		_construcao_sys._fantasma.global_position = Vector2(500, 500)
+		_construcao_sys._fantasma.global_position = Vector2(1920, 2300)
 		_construcao_sys._tentar_construir()
 
 		if _inventario.consultar("wood") != 3:
@@ -97,7 +97,7 @@ func _process(delta: float) -> bool:
 		return false
 
 	elif _test_stage == 6:
-		_construcao_sys._fantasma.global_position = Vector2(500, 500)
+		_construcao_sys._fantasma.global_position = Vector2(1920, 2300)
 
 		var wood_antes = _inventario.consultar("wood")
 		_construcao_sys._tentar_construir()

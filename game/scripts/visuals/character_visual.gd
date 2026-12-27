@@ -5,7 +5,8 @@ extends AnimatedSprite2D
 ## sprite (parado/andando/coletando); Guardioes e o Lutador sao
 ## desenhados. Sem o arquivo, tudo segue desenhado como antes.
 
-@export var body_color: Color = Color(0.2, 0.6, 1.0, 1.0)
+@export var papel_cor: Color = Color(0.35, 0.75, 0.35)
+var body_color: Color = Color(0.2, 0.6, 1.0, 1.0)
 @export var head_color: Color = Color(0.9, 0.75, 0.6, 1.0)
 
 var _parent_body: CharacterBody2D
@@ -155,6 +156,10 @@ func _draw() -> void:
 		draw_arc(Vector2(-19, 2 + bob), 10, 0, TAU, 18, Color(0.35, 0.24, 0.13, 1), 2.5)
 		draw_circle(Vector2(-19, 2 + bob), 3.5, Color(0.55, 0.9, 0.75, 1))
 		draw_rect(Rect2(-11, -14 + bob, 22, 5), Color(0.8, 0.25, 0.2, 1))
+	if _parent_body.name != "Player" and _parent_body.get("papel") != null:
+		# Faixa colorida do papel: familia reconhecivel de relance.
+		draw_rect(Rect2(-11, -30 + bob, 22, 6), papel_cor)
+		draw_circle(Vector2(11, -27 + bob), 3.5, papel_cor.darkened(0.2))
 	if _parent_body.name != "Player":
 		# Cabeca de tronco do Guardiao (olhos desenhados acima)
 		draw_circle(Vector2(0, -20 + bob), 10, Color(0.62, 0.48, 0.32, 1))

@@ -25,7 +25,9 @@ var _timer_decisao: float = 0.0
 var _timer_comer: float = 0.0
 var _timer_caido: float = 0.0
 var _tempo: float = 0.0
-var _casa: Vector2 = Vector2(640, 460)
+var _drop_reservado = null
+var _timer_pegar_drop: float = 0.0
+var _casa: Vector2 = Vector2(1920, 2020)
 
 func estado_atual() -> String:
 	return maquina.atual
@@ -107,6 +109,16 @@ func _physics_process(delta: float) -> void:
 	if not _inventario:
 		_inventario = get_node_or_null("/root/Main/InventarioSystem")
 	match maquina.atual:
+		"coletando":
+			_timer_pegar_drop -= delta
+			if _timer_pegar_drop <= 0.0:
+				if is_instance_valid(_drop_reservado):
+					carregando_id = str(_drop_reservado.item_id)
+					carregando_qtd = int(_drop_reservado.quantidade)
+					_drop_reservado.queue_free()
+				_drop_reservado = null
+				definir_estado("entregando")
+				_timer_decisao = 0.2
 		"caido":
 			_timer_caido -= delta
 			if _timer_caido <= 0.0:
@@ -243,12 +255,14 @@ func _on_chegou(alvo: Node2D) -> void:
 			elif is_instance_valid(_alvo) and _alvo.get("resource_id") != null:
 				definir_estado("coletando")
 				var colhido = _alvo.coletar(1)
-				if colhido > 0:
-					carregando_id = str(_alvo.resource_id)
-					carregando_qtd = colhido
+				if colhido > 0 and _inventario:
+					# Cai no chao reservado pra ela, ela pega e entrega.
+					_drop_reservado = _inventario.dropar_no_chao(str(_alvo.resource_id), colhido, _alvo.global_position + Vector2(0, 24), self, "criatura")
+					_timer_pegar_drop = 0.55
+				else:
+					definir_estado("parado")
+					_timer_decisao = 0.5
 				_alvo = null
-				_timer_decisao = 0.2
-				definir_estado("entregando")
 			else:
 				definir_estado("parado")
 				_timer_decisao = 0.5
@@ -280,11 +294,17 @@ func _terminar_de_comer() -> void:
 		_inventario.adicionar("criaturas_alimentadas", 1)
 	var main = get_parent()
 	var tec = main.get_node_or_null("TecnologiaSystem") if main else null
-	carregando_id = "adubo"
-	carregando_qtd = 2 if tec and tec.pesquisada("trato_criaturas") else 1
+	var qtd_adubo = 2 if tec and tec.pesquisada("trato_criaturas") else 1
 	_alvo = null
-	definir_estado("entregando")
-	_timer_decisao = 0.2
+	if _inventario:
+		_drop_reservado = _inventario.dropar_no_chao("adubo", qtd_adubo, global_position + Vector2(0, 24), self, "criatura")
+		_timer_pegar_drop = 0.55
+		definir_estado("coletando")
+	else:
+		carregando_id = "adubo"
+		carregando_qtd = qtd_adubo
+		definir_estado("entregando")
+		_timer_decisao = 0.2
 
 func _entregar() -> void:
 	if carregando_id == "adubo":

@@ -12,7 +12,7 @@ func _initialize() -> void:
 	var player = cena.get_node_or_null("Player")
 	var g = preload("res://scripts/core/worker.gd").new()
 	g.name = "Guardiao1"
-	g.global_position = player.global_position + Vector2(110, 30)
+	g.global_position = player.global_position + Vector2(-300, 190)
 	cena.add_child(g)
 	await create_timer(0.5).timeout
 	var falhas = 0

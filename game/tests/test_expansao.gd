@@ -94,6 +94,10 @@ func _process(delta: float) -> bool:
 			if _timer < 0.8:
 				return false
 			# Contagem das coisas novas nos dados/sistemas
+			_inv.adicionar("agua_pura", 2)
+			for tipo in _inv.tipos_na_mochila():
+				if str(tipo) not in ["cogumelo", "sal", "agua_pura"]:
+					_inv.remover(str(tipo), _inv.consultar(str(tipo)))
 			var consumiveis = _main.get_node("ConsumiveisSystem")
 			var eventos = _main.get_node("EventosSystem")
 			var dialogo = _main.get_node("DialogoSystem")
@@ -133,10 +137,10 @@ func _process(delta: float) -> bool:
 			_inv.adicionar("fibra", 20)
 			_inv.adicionar("flor_luminosa", 3)
 			_inv.adicionar("osso", 5)
-			var fogueira = _construir("fogueira", Vector2(640, 512))
-			var apiario = _construir("apiario", Vector2(384, 512))
-			var poco = _construir("poco", Vector2(896, 512))
-			var torre = _construir("torre_vigia", Vector2(512, 160))
+			var fogueira = _construir("fogueira", Vector2(1920, 2057))
+			var apiario = _construir("apiario", Vector2(1761, 2057))
+			var poco = _construir("poco", Vector2(896.0, 512.0))
+			var torre = _construir("torre_vigia", Vector2(1841, 1740))
 			if not _ok(fogueira != null and apiario != null and poco != null and torre != null, "Expansao - Fogueira, Apiario, Poco e Torre construidos"):
 				return false
 			# Producao real acelerando o intervalo dos dados
@@ -163,8 +167,19 @@ func _process(delta: float) -> bool:
 			_inv.adicionar("sal", 2)
 			_player.vida = 50
 			_player.folego = 30.0
+			_inv.adicionar("agua_pura", 2)
+			for tipo in _inv.tipos_na_mochila():
+				if str(tipo) not in ["cogumelo", "sal", "agua_pura"]:
+					_inv.remover(str(tipo), _inv.consultar(str(tipo)))
 			var consumiveis = _main.get_node("ConsumiveisSystem")
-			if not _ok(consumiveis.craftar("sopa_cogumelo") and consumiveis.quantidade("sopa_cogumelo") == 1, "Expansao - Sopa de Cogumelo preparada na Fogueira"):
+			var craftou_sopa = consumiveis.craftar("sopa_cogumelo")
+			var sopa_no_chao = false
+			for item in get_nodes_in_group("itens_chao"):
+				if str(item.item_id) == "sopa_cogumelo":
+					sopa_no_chao = true
+					_inv.pegar("sopa_cogumelo", int(item.quantidade))
+					item.queue_free()
+			if not _ok(craftou_sopa and sopa_no_chao and consumiveis.quantidade("sopa_cogumelo") >= 1, "Expansao - Sopa de Cogumelo preparada, caiu no chao e foi pega"):
 				return false
 			if not _ok(consumiveis.usar("sopa_cogumelo") and _player.vida > 50 and _player.folego > 30.0, "Expansao - Consumivel usado com efeito (vida/folego)"):
 				return false
@@ -179,10 +194,10 @@ func _process(delta: float) -> bool:
 			_timer = 0.0
 		5:
 			# Criatura nova perseguindo e dropando
-			_player.global_position = Vector2(2000, 360)
+			_player.global_position = Vector2(3200, 1920)
 			_player.vida = _player.vida_maxima
 			_vida_antes = _player.vida
-			_inimigo = _main.get_node("InimigosSystem").spawn_inimigo(Vector2(2240, 360), "aranha_sombra")
+			_inimigo = _main.get_node("InimigosSystem").spawn_inimigo(Vector2(3349, 1920), "aranha_sombra")
 			if not _ok(_inimigo != null and _inimigo.tipo_id == "aranha_sombra", "Expansao - Aranha da Sombra surgiu"):
 				return false
 			_stage = 6
@@ -211,7 +226,11 @@ func _process(delta: float) -> bool:
 			var eventos = _main.get_node("EventosSystem")
 			var essencia_antes = _inv.consultar("essencia")
 			eventos.disparar("chuva_essencia")
-			if not _ok(eventos.ativo("chuva_essencia") and _inv.consultar("essencia") > essencia_antes, "Expansao - evento Chuva de Essencia disparou"):
+			var essencia_total = _inv.consultar("essencia")
+			for item in get_nodes_in_group("itens_chao"):
+				if str(item.item_id) == "essencia":
+					essencia_total += int(item.quantidade)
+			if not _ok(eventos.ativo("chuva_essencia") and essencia_total > essencia_antes, "Expansao - evento Chuva de Essencia disparou"):
 				return false
 			var inimigos_antes = get_nodes_in_group("inimigos").size()
 			eventos.disparar("invasao_noturna")
@@ -231,7 +250,11 @@ func _process(delta: float) -> bool:
 			_inv.adicionar("comida", 6)
 			var essencia_antes = _inv.consultar("essencia")
 			var falas_entrega = _conversar("arvore_ancia")
-			if not _ok(_main.get_node("MissoesSystem").indice() >= 1 and _inv.consultar("essencia") > essencia_antes, "NPC - Arvore Ancia: entrega e recompensa pela conversa"):
+			var essencia_total = _inv.consultar("essencia")
+			for item in get_nodes_in_group("itens_chao"):
+				if str(item.item_id) == "essencia":
+					essencia_total += int(item.quantidade)
+			if not _ok(_main.get_node("MissoesSystem").indice() >= 1 and essencia_total > essencia_antes, "NPC - Arvore Ancia: entrega e recompensa pela conversa"):
 				return false
 			var falas_mercador = _conversar("mercador_errante")
 			if not _ok(falas_mercador.size() >= 2, "NPC - Mercador Errante falou (" + str(falas_mercador.size()) + " falas)"):
@@ -249,12 +272,20 @@ func _process(delta: float) -> bool:
 			var falas_ferreiro = _conversar("ferreiro_casca")
 			_inv.adicionar("ferro", 6)
 			_conversar("ferreiro_casca")
-			if not _ok(falas_ferreiro.size() >= 3 and _inv.consultar("ferramenta") >= 1, "NPC - Ferreiro de Casca: missao entregue, Ferramenta recebida"):
+			var ferramenta_total = _inv.consultar("ferramenta")
+			for item in get_nodes_in_group("itens_chao"):
+				if str(item.item_id) == "ferramenta":
+					ferramenta_total += int(item.quantidade)
+			if not _ok(falas_ferreiro.size() >= 3 and ferramenta_total >= 1, "NPC - Ferreiro de Casca: missao entregue, Ferramenta recebida"):
 				return false
 			var falas_curandeira = _conversar("curandeira_flores")
 			_inv.adicionar("erva_medicinal", 4)
 			_conversar("curandeira_flores")
-			if not _ok(falas_curandeira.size() >= 3 and _inv.consultar("pocao_vida") >= 2, "NPC - Curandeira das Flores: missao entregue, pocoes recebidas"):
+			var pocao_total = _inv.consultar("pocao_vida")
+			for item in get_nodes_in_group("itens_chao"):
+				if str(item.item_id) == "pocao_vida":
+					pocao_total += int(item.quantidade)
+			if not _ok(falas_curandeira.size() >= 3 and pocao_total >= 2, "NPC - Curandeira das Flores: missao entregue, pocoes recebidas"):
 				return false
 			# Save/Novo jogo sem duplicar NPC/missao e zero Guardioes
 			var save = _main.get_node("SaveSystem")

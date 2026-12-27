@@ -110,11 +110,11 @@ func _process(delta: float) -> bool:
 			var script_guardiao = preload("res://scripts/core/worker.gd")
 			var w1 = script_guardiao.new()
 			w1.name = "GuardiaoTeste1"
-			w1.global_position = Vector2(580, 360)
+			w1.global_position = Vector2(1883, 1920)
 			_main.add_child(w1)
 			var w2 = script_guardiao.new()
 			w2.name = "GuardiaoTeste2"
-			w2.global_position = Vector2(700, 360)
+			w2.global_position = Vector2(1957, 1920)
 			_main.add_child(w2)
 			w1._procurar_recurso()
 			w2._procurar_recurso()

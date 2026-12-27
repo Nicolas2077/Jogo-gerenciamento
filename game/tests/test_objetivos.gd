@@ -100,7 +100,7 @@ func _rodar_todos_os_testes() -> void:
 	print("PASS: Teste 5 - Inicio pede Horta, nao Ninho nem Celeiro")
 
 	# Teste 5b: Horta -> juntar Comida -> queimar na Fogueira.
-	_construcao_sys.emit_signal("construcao_criada", "fazenda", Vector2(400, 500))
+	_construcao_sys.emit_signal("construcao_criada", "fazenda", Vector2(1771, 2046))
 	obj = _objetivo_sys.obter_objetivo_atual()
 	if obj["descricao"] != "Junte Comida da Horta ou da pesca":
 		push_error("FAIL T5b: Objetivo deveria ser juntar Comida, esta: " + obj["descricao"])

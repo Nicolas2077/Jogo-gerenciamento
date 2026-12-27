@@ -1,6 +1,7 @@
 extends Node
 
 const SAVE_PATH := "user://save.txt"
+const IlhaScript = preload("res://scripts/systems/ilha_sistema.gd")
 const SAVE_VERSION := 1
 const AUTO_SAVE_INTERVAL := 30.0
 const LIMITE_BASE := 2
@@ -50,6 +51,9 @@ func salvar() -> void:
 			linhas.append("inv:" + chave + "=" + str(itens[chave]))
 		for chave in _inventario._celeiro.keys():
 			linhas.append("celeiro:" + chave + "=" + str(_inventario._celeiro[chave]))
+		# Ordem dos slots (arrastar-e-soltar): mochila e Celeiro
+		linhas.append("ordem_mochila=" + ",".join(_inventario.tipos_na_mochila()))
+		linhas.append("ordem_celeiro=" + ",".join(_inventario.tipos_no_celeiro()))
 
 	if _main:
 		for c in _main.get_children():
@@ -73,7 +77,7 @@ func salvar() -> void:
 					"lutar_seguir", "lutar_proteger", "lutar_cacar"]:
 				exp_txt += str(int(w.experiencia.get(ordem_exp, 0))) + ";"
 			var tipo_worker = "lutador" if w.get("eh_lutador") == true else "robo"
-			linhas.append("worker=" + str(w.global_position.x) + "," + str(w.global_position.y) + "," + tipo_worker + "," + w.ordem + "," + exp_txt + "," + str(w.vida) + "," + str(w.vida_maxima))
+			linhas.append("worker=" + str(w.global_position.x) + "," + str(w.global_position.y) + "," + tipo_worker + "," + w.ordem + "," + exp_txt + "," + str(w.vida) + "," + str(w.vida_maxima) + "," + str(w.get("papel")))
 
 	if _player and is_instance_valid(_player):
 		linhas.append("player=" + str(_player.global_position.x) + "," + str(_player.global_position.y))
@@ -128,7 +132,8 @@ func _coords(texto: String) -> Vector2:
 	var partes = texto.split(",")
 	if partes.size() < 2:
 		return Vector2.ZERO
-	return Vector2(partes[0].to_float(), partes[1].to_float())
+	# Save do mapa antigo em faixa cai na ilha certa do anel.
+	return IlhaScript.converter_posicao_antiga(Vector2(partes[0].to_float(), partes[1].to_float()))
 
 func carregar() -> bool:
 	var file = FileAccess.open(SAVE_PATH, FileAccess.READ)
@@ -209,6 +214,13 @@ func carregar() -> bool:
 				var eq_c = resto_c.find("=")
 				if eq_c > 0 and resto_c.substr(eq_c + 1).to_int() > 0:
 					_inventario._celeiro[resto_c.substr(0, eq_c)] = resto_c.substr(eq_c + 1).to_int()
+
+	if _inventario:
+		for linha in linhas:
+			if linha.begins_with("ordem_mochila="):
+				_inventario.definir_ordem_mochila(linha.substr(14).split(",", false))
+			elif linha.begins_with("ordem_celeiro="):
+				_inventario.definir_ordem_celeiro(linha.substr(14).split(",", false))
 
 	# Itens no chao do save (remove os atuais p/ nao duplicar)
 	if _main and _inventario:
@@ -394,6 +406,16 @@ func _ajustar_guardioes(posicoes: Array[Vector2], dados: Array = []) -> void:
 			guardiao.set("ordem", partes[3])
 			if str(partes[3]).begins_with("lutar_"):
 				guardiao.set("eh_lutador", true)
+		if partes.size() > 7 and str(partes[7]) != "":
+			var vida_salva = guardiao.vida
+			guardiao.definir_papel(str(partes[7]))
+			# Papel nao apaga Lutador antigo (ordem lutar_*) nem cura no load.
+			if eh_lutador_salvo or (partes.size() > 3 and str(partes[3]).begins_with("lutar_")):
+				guardiao.set("eh_lutador", true)
+			guardiao.set("vida_maxima", maxi(guardiao.vida_maxima, vida_max_salva))
+			guardiao.set("vida", clampi(vida_salva, 1, guardiao.vida_maxima))
+			if partes.size() > 3:
+				guardiao.set("ordem", partes[3])
 		if partes.size() > 4:
 			var exps = partes[4].split(";")
 			var ordens = ["coletar", "transportar", "guardar", "defender",
@@ -423,7 +445,7 @@ func novo_jogo() -> void:
 		if (r.get("resource_id") != null) and r.definition:
 			r.definir_quantidade(r.definition.quantidade_maxima)
 	if _player and is_instance_valid(_player):
-		_player.global_position = Vector2(640, 360)
+		_player.global_position = Vector2(1920, 1920)
 		_player.vida_maxima = 100
 		_player.vida = 100
 		_player.folego = 100.0

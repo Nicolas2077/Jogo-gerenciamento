@@ -106,11 +106,16 @@ func _process(delta: float) -> void:
 		_timer = 0.0
 		_fila.pop_front()
 		if _inventario:
-			var equipamentos = get_node_or_null("/root/Main/EquipamentosSystem")
-			if equipamentos and equipamentos.definicoes.has(item_id):
-				_inventario.adicionar("equip_" + item_id, 1)
-			else:
-				_inventario.adicionar(item_id, 1)
+			# Producao pronta cai no chao em frente ao Atelie: pegar
+			# (auto-coleta/[E]/Guardiao) e que poe na mochila.
+			var pos_atelie = Vector2.INF
+			var main_oficina = get_parent()
+			if main_oficina:
+				for c in main_oficina.get_children():
+					if c.get("building_id") in ["oficina", "atelie"] and not c.is_queued_for_deletion():
+						pos_atelie = c.global_position + Vector2(randf_range(-40.0, 40.0), 64.0)
+						break
+			_inventario.dropar_recompensa(item_id, 1, "producao", pos_atelie)
 		emit_signal("aviso_exibido", "Atelie entregou 1 " + _receitas()[item_id]["nome"] + "!")
 
 ## Avanca a producao (usado em teste pelo caminho real, sem esperar o relogio).
@@ -146,7 +151,7 @@ func montar_guardiao() -> Node2D:
 	guardiao.set("speed", def.velocidade)
 	guardiao.set("vida_maxima", def.vida_maxima)
 	guardiao.set("vida", def.vida_maxima)
-	var pos = Vector2(700, 420)
+	var pos = Vector2(1980, 1980)
 	for c in main.get_children():
 		if (c.get("building_id") != null) and c.building_id == "oficina":
 			pos = c.global_position + Vector2(80, 40)
@@ -190,7 +195,7 @@ func montar_lutador() -> Node2D:
 	lutador.set("speed", def.velocidade)
 	lutador.set("vida_maxima", def.vida_maxima + 40)
 	lutador.set("vida", def.vida_maxima + 40)
-	var pos = Vector2(700, 420)
+	var pos = Vector2(1980, 1980)
 	for c in main.get_children():
 		if (c.get("building_id") != null) and c.building_id == "oficina":
 			pos = c.global_position + Vector2(80, 40)
@@ -221,3 +226,44 @@ func transformar_lutador(guardiao) -> bool:
 func zerar() -> void:
 	_fila.clear()
 	_timer = 0.0
+
+## Familia de Guardioes: montar ja com papel (custo extra por papel
+## especializado; coletor e o basico). Progressao: lutadores e
+## transportador pedem Ferro/Essencia, construtor/cuidador Tabua/Comida.
+const CUSTO_EXTRA_PAPEL := {
+	"coletor": {}, "carregador": {"fibra": 4},
+	"transportador": {"ferro": 2, "essencia": 2},
+	"cacador": {"ferro": 3, "essencia": 3},
+	"defensor": {"ferro": 2, "tabua": 4},
+	"construtor": {"tabua": 6, "ferro": 1},
+	"cuidador": {"comida": 4, "fibra": 4},
+}
+
+func custo_papel(papel: String) -> Dictionary:
+	var custo = custo_guardiao()
+	for res_id in CUSTO_EXTRA_PAPEL.get(papel, {}).keys():
+		custo[res_id] = int(custo.get(res_id, 0)) + int(CUSTO_EXTRA_PAPEL[papel][res_id])
+	return custo
+
+func montar_papel(papel: String) -> Node2D:
+	# Pre-confere o custo TOTAL (basico+extra) antes de montar: sem
+	# o extra, nao monta nada nem cobra o basico.
+	if not _tem(custo_papel(papel)):
+		emit_signal("aviso_exibido", "Faltam recursos para montar Guardiao com esse papel (custo total).")
+		return null
+	var guardiao = montar_guardiao()
+	if not guardiao:
+		return null
+	var extra = CUSTO_EXTRA_PAPEL.get(papel, {})
+	for res_id in extra.keys():
+		_inventario.remover(res_id, int(extra[res_id]))
+	guardiao.definir_papel(papel)
+	emit_signal("aviso_exibido", "Guardiao " + guardiao.nome_papel() + " montado! " + str(guardiao.PAPEIS[papel]["descricao"]))
+	return guardiao
+
+func contagem_papeis() -> Dictionary:
+	var contagem = {}
+	for w in guardioes():
+		var papel = str(w.get("papel"))
+		contagem[papel] = int(contagem.get(papel, 0)) + 1
+	return contagem

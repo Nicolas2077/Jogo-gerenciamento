@@ -175,6 +175,11 @@ func _on_renasceu(node: Node) -> void:
 	visible = true
 	queue_redraw()
 
+func balancar() -> void:
+	# Sacudida curta enquanto coleta: o recurso "responde" ao clique.
+	_sway_amount += 2.2
+	queue_redraw()
+
 func trigger_collect_effect(resource_name: String) -> void:
 	# Called from ResourceNode when collected
 	var effect = {

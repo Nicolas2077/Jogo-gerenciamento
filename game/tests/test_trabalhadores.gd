@@ -42,7 +42,7 @@ func _physics_process(delta: float) -> bool:
 		_inventario.adicionar("essencia", 5)
 		_guardiao = preload("res://scripts/core/worker.gd").new()
 		_guardiao.name = "Guardiao1"
-		_guardiao.global_position = Vector2(580, 360)
+		_guardiao.global_position = Vector2(1883, 1920)
 		_main.add_child(_guardiao)
 		_stage = 2
 		_timer = 0.0

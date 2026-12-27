@@ -33,8 +33,8 @@ func _initialize():
 	_movement_system.travado.connect(_on_travado)
 
 	_test_stage = 1
-	_alvo1.global_position = Vector2(100, 100)
-	_movement_system.ir_para(_alvo1, Vector2(200, 100))
+	_alvo1.global_position = Vector2(1700, 1700)
+	_movement_system.ir_para(_alvo1, Vector2(2000, 1700))
 
 func _on_chegou(alvo: Node2D) -> void:
 	_chegou_count += 1
@@ -47,13 +47,13 @@ func _on_travado(alvo: Node2D) -> void:
 func _physics_process(delta: float) -> bool:
 	if _test_stage == 1:
 		if _chegou_count == 1:
-			var dist = _alvo1.global_position.distance_to(Vector2(200, 100))
+			var dist = _alvo1.global_position.distance_to(Vector2(2000, 1700))
 			if dist < 35.0:
 				print("PASS: Teste 1 - Chegou ao destino")
 				_test_stage = 2
 				_chegou_count = 0
-				_alvo1.global_position = Vector2(100, 100)
-				_movement_system.ir_para(_alvo1, Vector2(500, 100))
+				_alvo1.global_position = Vector2(1700, 1700)
+				_movement_system.ir_para(_alvo1, Vector2(2100, 1700))
 			else:
 				push_error("FAIL T1: Dist ", dist)
 				quit(1)
@@ -73,9 +73,9 @@ func _physics_process(delta: float) -> bool:
 
 				var stuck_node = CharacterBody2D.new()
 				get_root().add_child(stuck_node)
-				stuck_node.global_position = Vector2(100, 100)
+				stuck_node.global_position = Vector2(1700, 1700)
 				stuck_node.set_meta("speed", 0.0)
-				_movement_system.ir_para(stuck_node, Vector2(500, 100))
+				_movement_system.ir_para(stuck_node, Vector2(2100, 1700))
 			else:
 				push_error("FAIL T2: Parar emitiu chegada")
 				quit(1)
@@ -87,13 +87,13 @@ func _physics_process(delta: float) -> bool:
 			if _travado_count == 1:
 				print("PASS: Teste 3 - Travado emitido")
 				_test_stage = 4
-				_alvo1.global_position = Vector2(100, 100)
+				_alvo1.global_position = Vector2(1700, 1700)
 				var main = get_root().get_node("Main")
 				var alvo2 = CharacterBody2D.new()
 				main.add_child(alvo2)
-				alvo2.global_position = Vector2(110, 100)
-				_movement_system.ir_para(_alvo1, Vector2(300, 100))
-				_movement_system.ir_para(alvo2, Vector2(300, 100))
+				alvo2.global_position = Vector2(1710, 1700)
+				_movement_system.ir_para(_alvo1, Vector2(2000, 1700))
+				_movement_system.ir_para(alvo2, Vector2(2000, 1700))
 			else:
 				push_error("FAIL T3: Travado não emitido, count: ", _travado_count)
 				quit(1)

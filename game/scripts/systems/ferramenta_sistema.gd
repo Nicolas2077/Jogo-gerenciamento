@@ -78,7 +78,7 @@ func comprar(tool_id: String) -> bool:
 	for res_id in custo.keys():
 		_inventario.remover(res_id, custo[res_id])
 	# Marca a ferramenta como comprada (item com qtd 1 no inventario, salvo automaticamente)
-	_inventario.adicionar(tool_id, 1)
+	_inventario.dropar_recompensa(tool_id, 1, "ferramenta")
 	push_warning("Comprou " + def.nome + "!")
 	aviso_exibido.emit("Comprou " + def.nome + "!")
 	return true

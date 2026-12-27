@@ -75,6 +75,7 @@ func iniciar_modo_construcao(building_id: String) -> void:
 	_criar_fantasma(def)
 	if building_id in IlhaSystemScript.PONTES and _fantasma:
 		_fantasma.global_position = IlhaSystemScript.centro_ponte(building_id)
+		_fantasma.rotation = IlhaSystemScript.angulo_ponte(building_id)
 
 func cancelar_modo_construcao() -> void:
 	if _movendo_no and is_instance_valid(_movendo_no):
@@ -197,11 +198,9 @@ func _validar_posicao(pos: Vector2, def) -> bool:
 		var main_ponte = get_tree().get_root().find_child("Main", true, false)
 		return not IlhaSystemScript.tem_ponte(main_ponte, def.id)
 	# 1. Fora do mapa (vila + ilha nova) ou dentro da agua
-	if pos.x < 64 or pos.x > IlhaSystemScript.MAPA_LARGURA - 64 or pos.y < 64 or pos.y > 656:
+	# So dentro de uma ilha do anel (nunca na agua).
+	if IlhaSystemScript.lado(pos) < 0:
 		return false
-	for faixa in IlhaSystemScript.FAIXAS:
-		if pos.x + def.tamanho.x * 16 > faixa.x and pos.x - def.tamanho.x * 16 < faixa.y:
-			return false
 		
 	# 2. Sobre recurso, outra construcao, player ou Guardiao
 	var space_state = get_tree().get_root().get_world_2d().direct_space_state
@@ -284,7 +283,7 @@ func _posicao_do_edificio(building_id: String) -> Vector2:
 		for c in main.get_children():
 			if (c.get("building_id") != null) and c.building_id == building_id:
 				return c.global_position
-	return Vector2(640, 360)
+	return Vector2(1920, 1920)
 
 ## Cria o no de uma construcao com script, colisao e visual certos.
 ## Usado ao construir pelo menu e ao carregar o save, para os dois
@@ -302,7 +301,13 @@ func criar_no_construcao(def, pos: Vector2) -> Node2D:
 		building_node.set_script(preload("res://scripts/core/building.gd"))
 	building_node.name = "Building_" + def.id + "_" + str(Time.get_ticks_msec())
 	building_node.set("building_id", def.id)
+	# Ponte sempre no meio da agua, na direcao do bosque: save antigo
+	# convertido nao pode deixar o retangulo marrom dela na grama.
+	if def.id in IlhaSystemScript.PONTES:
+		pos = IlhaSystemScript.centro_ponte(def.id)
 	building_node.global_position = pos
+	if def.id in IlhaSystemScript.PONTES:
+		building_node.rotation = IlhaSystemScript.angulo_ponte(def.id)
 	if def.id not in IlhaSystemScript.PONTES:
 		# Ponte nao tem colisao: e a passagem sobre a agua.
 		var col = CollisionShape2D.new()
@@ -317,3 +322,28 @@ func criar_no_construcao(def, pos: Vector2) -> Node2D:
 	vis.set("is_ghost", false)
 	building_node.add_child(vis)
 	return building_node
+
+## Desbloquear ilha pelo mapa: paga o custo real da ponte e cria a
+## ponte no lugar dela, sem modo de posicionar. Respeita a ordem.
+func desbloquear_ponte(building_id: String) -> bool:
+	if building_id not in IlhaSystemScript.PONTES or not building_definitions.has(building_id):
+		return false
+	var main = get_tree().get_root().find_child("Main", true, false)
+	if not main or IlhaSystemScript.tem_ponte(main, building_id):
+		return false
+	var indice = IlhaSystemScript.PONTES.find(building_id)
+	if indice > 0 and not IlhaSystemScript.tem_ponte(main, IlhaSystemScript.PONTES[indice - 1]):
+		emit_signal("aviso_exibido", "Desbloqueie o bosque anterior primeiro!")
+		return false
+	var def = building_definitions[building_id]
+	if not _tem_recursos(def):
+		emit_signal("aviso_exibido", "Recursos insuficientes para " + def.nome)
+		return false
+	for res_id in def.custo.keys():
+		if not _inventario.remover(res_id, def.custo[res_id]):
+			return false
+	var no = criar_no_construcao(def, IlhaSystemScript.centro_ponte(building_id))
+	main.add_child(no)
+	emit_signal("construcao_criada", building_id, IlhaSystemScript.centro_ponte(building_id))
+	emit_signal("aviso_exibido", def.nome + " construída! Bosque desbloqueado.")
+	return true

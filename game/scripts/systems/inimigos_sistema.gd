@@ -19,7 +19,7 @@ const VARIANTES_POR_ILHA := [
 	["elemental_cinzas", "sapo_venenoso", "javali_corrompido"],
 	["elemental_cinzas", "corvo_sombra", "morcego_sombra"],
 ]
-const CENTROS_ILHAS := [Vector2(640, 360), Vector2(2000, 360), Vector2(3300, 360), Vector2(4576, 360), Vector2(5856, 360), Vector2(7136, 360)]
+const CENTROS_ILHAS := [Vector2(1920, 1920), Vector2(3200, 1920), Vector2(2560, 3028), Vector2(1280, 3028), Vector2(640, 1920), Vector2(1280, 812)]
 
 var _timer: float = 0.0
 var _contador: int = 0
@@ -60,7 +60,7 @@ func _verificar_ilhas() -> void:
 			_chefe_spawnado = true
 		else:
 			_chefe_spawnado = true
-			var chefe = spawn_da_ilha(2, Vector2(3300, 360))
+			var chefe = spawn_da_ilha(2, CENTROS_ILHAS[2])
 			if chefe:
 				chefe.eh_chefe = true
 				chefe.vida_maxima = 150
@@ -77,7 +77,7 @@ func _verificar_ilhas() -> void:
 			_chefe_final_spawnado = true
 		else:
 			_chefe_final_spawnado = true
-			var chefe_final = spawn_da_ilha(5, Vector2(7136, 360))
+			var chefe_final = spawn_da_ilha(5, CENTROS_ILHAS[5])
 			if chefe_final:
 				chefe_final.eh_chefe = true
 				chefe_final.vida_maxima = 320
@@ -97,7 +97,7 @@ func surgir() -> Node2D:
 	if ilha <= 0:
 		return null  # Clareira/vila sem inimigos: so nas outras ilhas
 	var centro = CENTROS_ILHAS[ilha]
-	var pos = centro + Vector2(-420 if _contador % 2 == 0 else 420, -220 if _contador % 3 == 0 else 220)
+	var pos = centro + Vector2(-300 if _contador % 2 == 0 else 300, -220 if _contador % 3 == 0 else 220)
 	var bosque = ilha
 	# Rotaciona principal e variantes: a floresta nunca manda a mesma sombra.
 	if _contador % 2 == 1:

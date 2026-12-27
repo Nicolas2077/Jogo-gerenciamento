@@ -12,8 +12,71 @@ func _init(p_tipo: String = "madeira", p_cor: Color = Color(0.55, 0.38, 0.2)) ->
 	mouse_filter = MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(30, 30)
 
+## FONTE UNICA de icone por item: drop no chao, slot da mochila,
+## Celeiro, painel, item na cabeca e barrinha usam ESTE desenho.
+static func dados(item_id: String) -> Array:
+	match item_id:
+		"wood": return ["madeira", Color(0.55, 0.38, 0.2)]
+		"stone": return ["pedra", Color(0.6, 0.6, 0.65)]
+		"ferro": return ["pedra", Color(0.85, 0.62, 0.45)]
+		"obsidiana": return ["pedra", Color(0.35, 0.25, 0.5)]
+		"carvao": return ["pedra", Color(0.22, 0.22, 0.26)]
+		"argila": return ["pedra", Color(0.8, 0.5, 0.38)]
+		"ouro": return ["pedra", Color(1.0, 0.8, 0.25)]
+		"comida": return ["comida", Color(0.9, 0.45, 0.3)]
+		"mel": return ["comida", Color(1.0, 0.75, 0.2)]
+		"cogumelo": return ["comida", Color(0.85, 0.35, 0.45)]
+		"adubo": return ["comida", Color(0.5, 0.38, 0.25)]
+		"fibra", "erva", "semente": return ["comida", Color(0.45, 0.85, 0.4)]
+		"couro_casca": return ["madeira", Color(0.65, 0.45, 0.3)]
+		"essencia", "essencia_concentrada", "flor_luminosa": return ["essencia", Color(0.55, 0.9, 0.75)]
+		"cristal", "gelo_eterno", "perola", "vidro", "ambar": return ["cristal", Color(0.65, 0.8, 1.0)]
+		"tabua", "ferramenta", "peca_robo": return ["tabua", Color(0.8, 0.62, 0.38)]
+		_: return ["resina", Color(0.95, 0.7, 0.3)]
+
+static func desenhar_item(ci: CanvasItem, item_id: String, centro: Vector2, escala: float = 1.0) -> void:
+	var d = dados(item_id)
+	var tipo_item: String = d[0]
+	var cor_item: Color = d[1]
+	var contorno = Color(0.25, 0.18, 0.1, 1)
+	var c = centro
+	var e = escala
+	match tipo_item:
+		"madeira", "tabua":
+			ci.draw_rect(Rect2(c + Vector2(-14, -6) * e, Vector2(28, 12) * e), contorno)
+			ci.draw_rect(Rect2(c + Vector2(-12, -4) * e, Vector2(24, 8) * e), cor_item)
+			ci.draw_circle(c + Vector2(12, 0) * e, 6 * e, Color(0.9, 0.75, 0.5, 1))
+			ci.draw_arc(c + Vector2(12, 0) * e, 3.5 * e, 0, TAU, 12, cor_item.darkened(0.25), 1.6 * e)
+		"pedra":
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-13, 7) * e, c + Vector2(-8, -8) * e, c + Vector2(4, -12) * e, c + Vector2(13, -2) * e, c + Vector2(10, 8) * e]), contorno)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-10, 5) * e, c + Vector2(-6, -6) * e, c + Vector2(3, -9) * e, c + Vector2(10, -2) * e, c + Vector2(7, 6) * e]), cor_item)
+			ci.draw_line(c + Vector2(-6, -6) * e, c + Vector2(3, -9) * e, cor_item.lightened(0.5), 2.5 * e)
+		"comida":
+			ci.draw_circle(c, 11 * e, contorno)
+			ci.draw_circle(c, 9 * e, cor_item)
+			ci.draw_circle(c + Vector2(-3, -3) * e, 3.5 * e, cor_item.lightened(0.55))
+			ci.draw_line(c + Vector2(0, -9) * e, c + Vector2(2, -15) * e, Color(0.35, 0.25, 0.12, 1), 2.5 * e)
+			ci.draw_circle(c + Vector2(6, -13) * e, 4 * e, Color(0.45, 0.8, 0.4, 1))
+		"essencia":
+			ci.draw_circle(c, 12 * e, Color(cor_item.r, cor_item.g, cor_item.b, 0.3))
+			ci.draw_circle(c, 8 * e, cor_item)
+			ci.draw_circle(c + Vector2(-2, -3) * e, 3 * e, Color(1, 1, 1, 0.9))
+		"cristal":
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -15) * e, c + Vector2(8, -3) * e, c + Vector2(4, 11) * e, c + Vector2(-4, 11) * e, c + Vector2(-8, -3) * e]), contorno)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -12) * e, c + Vector2(6, -3) * e, c + Vector2(3, 8) * e, c + Vector2(-3, 8) * e, c + Vector2(-6, -3) * e]), cor_item)
+			ci.draw_line(c + Vector2(0, -12) * e, c + Vector2(0, 8) * e, cor_item.lightened(0.6), 2.0 * e)
+		_:
+			ci.draw_circle(c, 11 * e, contorno)
+			ci.draw_circle(c, 9 * e, cor_item)
+			ci.draw_circle(c + Vector2(-3, -3) * e, 3.5 * e, cor_item.lightened(0.55))
+
 func _draw() -> void:
 	var c = size / 2.0
+	if tipo in ["madeira", "tabua", "pedra", "comida", "essencia", "cristal", "resina"]:
+		# Mesmo desenho do drop: tipo volta pro item canonico.
+		var item_canonico = {"madeira": "wood", "tabua": "tabua", "pedra": "stone", "comida": "comida", "essencia": "essencia", "cristal": "cristal", "resina": "resina"}[tipo]
+		desenhar_item(self, item_canonico, c, minf(size.x, size.y) / 34.0)
+		return
 	match tipo:
 		"madeira", "tabua":
 			draw_rect(Rect2(c + Vector2(-11, -4), Vector2(22, 8)), cor)

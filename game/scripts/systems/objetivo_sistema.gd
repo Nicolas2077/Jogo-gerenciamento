@@ -138,7 +138,7 @@ func _concluir_atual() -> void:
 	if _inventario:
 		for res_id in obj.recompensa.keys():
 			var qtd = obj.recompensa[res_id]
-			_inventario.adicionar(res_id, qtd)
+			_inventario.dropar_recompensa(res_id, qtd, "objetivo")
 
 	emit_signal("objetivo_concluido", obj.id, obj.recompensa)
 
@@ -170,6 +170,8 @@ func obter_objetivo_atual() -> Dictionary:
 		"progresso": _progresso,
 		"necessario": obj.quantidade,
 		"concluido": _progresso >= obj.quantidade,
+		"alvo_id": obj.alvo_id,
+		"tipo": obj.tipo,
 	}
 
 func tem_objetivo_ativo() -> bool:

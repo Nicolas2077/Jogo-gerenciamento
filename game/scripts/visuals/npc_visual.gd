@@ -36,10 +36,14 @@ func _fala_ambiente() -> String:
 		return ""
 	var main = get_tree().get_root().find_child("Main", true, false)
 	var player = main.get_node_or_null("Player") if main else null
-	if not player or global_position.distance_to(player.global_position) > 240.0:
+	if not player or global_position.distance_to(player.global_position) > 150.0:
 		return ""
-	var ciclo = int(_tempo / 7.0)
-	if fmod(_tempo, 7.0) > 3.5:
+	# Um balao por vez: so o NPC mais proximo do jogador fala.
+	for outro in get_tree().get_nodes_in_group("npcs"):
+		if outro != self and is_instance_valid(outro) and outro.global_position.distance_to(player.global_position) < global_position.distance_to(player.global_position) - 1.0:
+			return ""
+	var ciclo = int(_tempo / 14.0)
+	if fmod(_tempo, 14.0) > 2.4:
 		return ""
 	return _def.falas_ambiente[ciclo % _def.falas_ambiente.size()]
 
@@ -120,11 +124,15 @@ func _draw() -> void:
 	# Nome + "!" de missao + fala ambiente
 	var fonte = ThemeDB.fallback_font
 	var nome = _def.nome if _def else npc_id
-	draw_string(fonte, Vector2(-60, -58), nome, HORIZONTAL_ALIGNMENT_CENTER, 120, 13, Color(1, 0.97, 0.88, 1))
+	# Nome so de perto: longe, tela limpa como no video.
+	var main_nome = get_tree().get_root().find_child("Main", true, false)
+	var player_nome = main_nome.get_node_or_null("Player") if main_nome else null
+	if player_nome and global_position.distance_to(player_nome.global_position) < 150.0:
+		draw_string(fonte, Vector2(-60, -58), nome, HORIZONTAL_ALIGNMENT_CENTER, 120, 13, Color(1, 0.97, 0.88, 1))
 	if _tem_missao():
 		draw_string(fonte, Vector2(-4, -70 + bob), "!", HORIZONTAL_ALIGNMENT_CENTER, -1, 26, Color(1, 0.85, 0.2, 1))
 	var ambiente = _fala_ambiente()
 	if ambiente != "":
-		var largura = maxf(120.0, ambiente.length() * 6.5)
-		draw_rect(Rect2(-largura / 2, -104, largura, 24), Color(0.12, 0.2, 0.14, 0.92))
-		draw_string(fonte, Vector2(-largura / 2, -88), ambiente, HORIZONTAL_ALIGNMENT_CENTER, largura, 12, Color(1, 0.97, 0.88, 1))
+		var largura = maxf(100.0, ambiente.length() * 5.6)
+		draw_rect(Rect2(-largura / 2, -92, largura, 20), Color(0.12, 0.2, 0.14, 0.85))
+		draw_string(fonte, Vector2(-largura / 2, -78), ambiente, HORIZONTAL_ALIGNMENT_CENTER, largura, 11, Color(1, 0.97, 0.88, 1))

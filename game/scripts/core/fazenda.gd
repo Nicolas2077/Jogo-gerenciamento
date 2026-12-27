@@ -27,6 +27,10 @@ func _process(delta: float) -> void:
             var clima = main.get_node_or_null("ClimaSystem")
             if clima and clima.chovendo:
                 ritmo *= 1.5  # chuva acelera a plantacao
+            for w in main.get_tree().get_nodes_in_group("workers"):
+                if str(w.get("papel")) == "cuidador" and global_position.distance_to(w.global_position) < 260.0:
+                    ritmo *= 1.6
+                    break
             var tec = main.get_node_or_null("TecnologiaSystem")
             if tec and tec.pesquisada("agricultura"):
                 ritmo *= 1.4

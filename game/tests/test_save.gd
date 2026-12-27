@@ -69,11 +69,11 @@ func _process(delta: float) -> bool:
 		print("PASS: Teste 1 - Salvar e carregar inventario")
 
 		# Teste 2: Salvar posicao do player e carregar
-		_player.global_position = Vector2(100, 200)
+		_player.global_position = Vector2(1585, 1776)
 		_save.salvar()
 		_player.global_position = Vector2(999, 999)
 		_save.carregar()
-		if _player.global_position != Vector2(100, 200):
+		if _player.global_position != Vector2(1585, 1776):
 			push_error("FAIL: Player nao restaurou posicao: " + str(_player.global_position))
 			quit(1)
 		print("PASS: Teste 2 - Salvar e carregar posicao do player")

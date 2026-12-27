@@ -20,40 +20,62 @@ func _initialize() -> void:
 	else:
 		print("PASS: Luma existe desde o inicio, nome ", fada.nome_fada)
 	# Fada segue o Espirito flutuando perto
-	player.global_position = Vector2(500, 360)
+	player.global_position = Vector2(1833, 1920)
 	await create_timer(1.5).timeout
 	if fada.global_position.distance_to(player.global_position) > 160.0:
 		print("FAIL: Luma nao seguiu o Espirito: ", fada.global_position)
 		falhas += 1
 	else:
 		print("PASS: Luma flutua ao lado do Espirito")
-	# Fada coleta de verdade recurso perto, direto para a HUD/inventario
+	# Fada coleta de verdade recurso perto e derruba o drop no chao;
+	# a auto-coleta do Espirito pega ao encostar.
 	var arvore = null
 	for c in cena.get_children():
 		if c.get("resource_id") != null and c.resource_id == "wood" and c.quantidade_restante > 0:
 			arvore = c
 			break
-	player.global_position = arvore.global_position + Vector2(90, 0)
+	for item in get_nodes_in_group("itens_chao"):
+		item.queue_free()
+	await create_timer(0.2).timeout
+	player.global_position = arvore.global_position + Vector2(70, 30)
+	fada.global_position = player.global_position + Vector2(40, -40)
 	var madeira_antes = inv.consultar("wood")
+	var total_antes = inv.consultar("wood") + inv.consultar("stone")
 	var coletas_antes = fada.coletas
-	await create_timer(4.0).timeout
-	if inv.consultar("wood") <= madeira_antes or fada.coletas <= coletas_antes:
-		print("FAIL: Luma nao coletou: madeira ", madeira_antes, " -> ", inv.consultar("wood"))
+	var viu_drop_luma = false
+	for i in range(80):
+		await create_timer(0.1).timeout
+		for item in get_nodes_in_group("itens_chao"):
+			if str(item.origem) == "luma":
+				viu_drop_luma = true
+				player.global_position = item.global_position + Vector2(40, 0)
+		if viu_drop_luma and inv.consultar("wood") + inv.consultar("stone") > total_antes:
+			break
+	if not viu_drop_luma or fada.coletas <= coletas_antes or inv.consultar("wood") + inv.consultar("stone") <= total_antes:
+		print("FAIL: Luma nao derrubou/pegou drop: coletas ", coletas_antes, " -> ", fada.coletas)
 		falhas += 1
 	else:
-		print("PASS: Luma coletou e Madeira subiu direto na HUD: ", inv.consultar("wood"))
-	# Espirito coleta direto, sem Celeiro nenhum construido
+		print("PASS: Luma derrubou drop no chao e a auto-coleta pegou")
+	# Espirito coleta derrubando drop, sem Celeiro nenhum construido
 	var tem_celeiro = false
 	for c in cena.get_children():
 		if c.get("building_id") == "deposito":
 			tem_celeiro = true
+	var madeira_antes_espirito = inv.consultar("wood")
 	player.ir_para_recurso(arvore)
-	await create_timer(3.0).timeout
-	if tem_celeiro or inv.consultar("wood") <= madeira_antes + 1:
-		print("FAIL: coleta do Espirito nao subiu direto sem Celeiro")
+	var viu_drop_espirito = false
+	for i in range(80):
+		await create_timer(0.1).timeout
+		for item in get_nodes_in_group("itens_chao"):
+			if str(item.origem) == "espirito" and str(item.item_id) == "wood":
+				viu_drop_espirito = true
+		if viu_drop_espirito and inv.consultar("wood") > madeira_antes_espirito:
+			break
+	if tem_celeiro or not viu_drop_espirito or inv.consultar("wood") <= madeira_antes_espirito:
+		print("FAIL: coleta do Espirito nao derrubou drop/pegou sem Celeiro")
 		falhas += 1
 	else:
-		print("PASS: Espirito coleta direto para a HUD, sem entregar no Celeiro")
+		print("PASS: Espirito derruba Madeira no chao e pega, sem entregar no Celeiro")
 	# Ninho e Celeiro bloqueados no nivel 1, com explicacao no painel
 	hud._alternar_painel_lateral()
 	await create_timer(0.3).timeout
@@ -112,7 +134,7 @@ func _initialize() -> void:
 			var achou = false
 			for dx in range(-raio, raio + 1, 64):
 				for dy in range(-raio, raio + 1, 64):
-					var pos = Vector2(384, 512) + Vector2(dx, dy)
+					var pos = Vector2(1761, 2057) + Vector2(dx, dy)
 					if construcao._validar_posicao(pos, def_dep):
 						construcao._fantasma.global_position = pos
 						construcao._tentar_construir()
@@ -132,7 +154,7 @@ func _initialize() -> void:
 	var guardiao = preload("res://scripts/core/worker.gd").new()
 	guardiao.name = "GuardiaoTeste"
 	guardiao.set("eh_robo", true)
-	guardiao.global_position = Vector2(300, 300)
+	guardiao.global_position = Vector2(1709, 1866)
 	cena.add_child(guardiao)
 	await create_timer(6.0).timeout
 	if inv.consultar("wood") + inv.consultar("stone") <= 0:

@@ -70,13 +70,13 @@ func _initialize() -> void:
 
 	var ponte = _construir(cena, "ponte", Vector2.ZERO)
 	_ok(ponte != null, "Ponte de Raizes construida")
-	var serraria = _construir(cena, "serraria", Vector2(256, 512))
-	var oficina_no = _construir(cena, "oficina", Vector2(448, 512))
-	var casa = _construir(cena, "casa", Vector2(896, 512))
-	var deposito = _construir(cena, "deposito", Vector2(896, 192))
-	var fazenda = _construir(cena, "fazenda", Vector2(320, 192))
-	var fogueira = _construir(cena, "fogueira", Vector2(640, 512))
-	var comedouro = _construir(cena, "comedouro", Vector2(512, 320))
+	var serraria = _construir(cena, "serraria", Vector2(1682, 2057))
+	var oficina_no = _construir(cena, "oficina", Vector2(1801, 2057))
+	var casa = _construir(cena, "casa", Vector2(2200, 2057))
+	var deposito = _construir(cena, "deposito", Vector2(2079, 1769))
+	var fazenda = _construir(cena, "fazenda", Vector2(1722, 1769))
+	var fogueira = _construir(cena, "fogueira", Vector2(1920, 2057))
+	var comedouro = _construir(cena, "comedouro", Vector2(1841, 1884))
 	print("CONSTRUCOES: serraria=", serraria, " oficina=", oficina_no, " casa=", casa,
 		" deposito=", deposito, " fazenda=", fazenda, " fogueira=", fogueira, " comedouro=", comedouro)
 	_ok(oficina_no != null and casa != null and deposito != null and fazenda != null
@@ -89,10 +89,10 @@ func _initialize() -> void:
 		print("=== SISTEMAS TODOS: FALHA CEDO ===")
 		quit(1)
 		return
-	lutador.global_position = Vector2(1080, 360)
+	lutador.global_position = Vector2(2350, 1920)
 	lutador.definir_ordem("lutar_proteger")
 	var inimigos = cena.get_node("InimigosSystem")
-	var sombra = inimigos.spawn_inimigo(Vector2(1600, 360), "gosma_ferro")
+	var sombra = inimigos.spawn_inimigo(Vector2(2820, 1920), "gosma_ferro")
 	_ok(sombra != null, "sombra nasceu na outra ilha (nunca na Clareira)")
 	if sombra == null:
 		print("=== SISTEMAS TODOS: FALHA CEDO ===")
@@ -111,9 +111,9 @@ func _initialize() -> void:
 	for inimigo in get_nodes_in_group("inimigos"):
 		inimigo.queue_free()
 	await create_timer(0.4).timeout
-	lutador.global_position = Vector2(640, 420)
+	lutador.global_position = Vector2(1920, 1974)
 	lutador.definir_ordem("lutar_proteger")
-	player.global_position = Vector2(684, 420)
+	player.global_position = Vector2(1947, 1974)
 	await create_timer(0.3).timeout
 	var opcoes = hud.opcoes_contextuais()
 	_ok(opcoes.size() > 0 and str(opcoes[0]["acao"]) == "ciclar_modo_lutador",
@@ -132,7 +132,7 @@ func _initialize() -> void:
 
 	var guardiao = oficina.montar_guardiao()
 	_ok(guardiao != null, "Guardiao comum montado para a logistica")
-	guardiao.global_position = Vector2(640, 420)
+	guardiao.global_position = Vector2(1920, 1974)
 	fazenda._estagio = 3
 	fazenda._timer_crescimento = 0.0
 	inv.guardar_no_celeiro("comida", 10)
@@ -213,9 +213,9 @@ func _initialize() -> void:
 	_ok(hud._desafios_label.text.contains("COMPLETO"), "painel de Desafios mostra COMPLETO")
 	_ok(hud._desafio_label.text.contains("Desafio"), "balao de missoes mostra o proximo desafio")
 
-	var sombra2 = inimigos.spawn_inimigo(Vector2(1900, 360), "gosma_ferro")
-	player.global_position = Vector2(1750, 360)
-	guardiao.global_position = Vector2(2050, 360)
+	var sombra2 = inimigos.spawn_inimigo(Vector2(3138, 1920), "gosma_ferro")
+	player.global_position = Vector2(3045, 1920)
+	guardiao.global_position = Vector2(3231, 1920)
 	await create_timer(0.6).timeout
 	sombra2.receber_dano(5, guardiao)
 	await create_timer(0.6).timeout
@@ -223,8 +223,8 @@ func _initialize() -> void:
 	sombra2.receber_dano(20, player)
 	await create_timer(0.6).timeout
 	_ok(sombra2.alvo_atual() == player, "aggro: ameaca maior do Espirito trocou o alvo")
-	player.global_position = Vector2(640, 360)
-	guardiao.global_position = Vector2(640, 460)
+	player.global_position = Vector2(1920, 1920)
+	guardiao.global_position = Vector2(1920, 2010)
 	sombra2._ameacas.clear()
 	var voltou = false
 	for i in 24:
@@ -239,7 +239,7 @@ func _initialize() -> void:
 	_ok(player.estado_atual() in ["parado", "movendo", "esperando", "fugindo"],
 		"Espirito tem estado atual: " + player.estado_atual())
 	var luma = cena.get_node_or_null("Fada")
-	_ok(luma != null and luma.estado_atual() in ["seguindo", "esperando", "perseguindo", "coletando", "vagando"],
+	_ok(luma != null and luma.estado_atual() in ["seguindo", "esperando", "perseguindo", "coletando", "vagando", "carregando", "entregando"],
 		"Luma tem estado atual: " + (luma.estado_atual() if luma else "sem Luma"))
 
 	var hab = cena.get_node("HabilidadesSystem")
@@ -250,12 +250,12 @@ func _initialize() -> void:
 		and tec.definicoes.has("guarda_floresta"), "novos saberes entraram (Logistica/Criaturas/Guarda)")
 
 	inv.adicionar("tec_logistica_viva", 1)
-	var estacao_a = _construir(cena, "tronco_flutuante", Vector2(1024, 512))
+	var estacao_a = _construir(cena, "tronco_flutuante", Vector2(1024.0, 512.0))
 	var estacoes_antes = []
 	for c in cena.get_children():
 		if c.get("building_id") == "tronco_flutuante":
 			estacoes_antes.append(c)
-	var estacao_b = _construir(cena, "tronco_flutuante", Vector2(1900, 512))
+	var estacao_b = _construir(cena, "tronco_flutuante", Vector2(3138, 2057))
 	if estacao_b and estacao_b in estacoes_antes:
 		estacao_b = null
 	_ok(estacao_a != null, "Estacao do Tronco Flutuante construida (com saber Logistica Viva)")

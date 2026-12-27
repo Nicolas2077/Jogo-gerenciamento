@@ -78,7 +78,7 @@ func _aplicar_efeitos() -> void:
 		return
 	var player = main.get_node_or_null("Player")
 	if player:
-		var nova_vida_max = 100 + (50 if tem("chama2a") else 0)
+		var nova_vida_max = 100 + (50 if tem("chama2a") else 0) + (10 if _inventario and _inventario.consultar("emblema_primeira_chama") > 0 else 0)
 		if player.vida_maxima != nova_vida_max:
 			player.vida += nova_vida_max - player.vida_maxima
 			player.vida_maxima = nova_vida_max
