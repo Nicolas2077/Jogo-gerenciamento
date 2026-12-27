@@ -1,4 +1,5 @@
 extends Node
+const IlhaSystemScript = preload("res://scripts/systems/ilha_sistema.gd")
 
 signal chegou(alvo: Node2D)
 signal travado(alvo: Node2D)
@@ -6,7 +7,7 @@ signal travado(alvo: Node2D)
 const STUCK_TIME: float = 2.0
 const STUCK_THRESHOLD: float = 5.0
 const SEPARATION_RADIUS: float = 40.0
-const SEPARATION_STRENGTH: float = 100.0
+const SEPARATION_STRENGTH: float = 0.6
 const TURN_SPEED: float = 8.0
 
 var _targets: Dictionary = {}
@@ -16,8 +17,13 @@ func ir_para(alvo: Node2D, destino: Vector2, modo: int = 0) -> void:
 	if not is_instance_valid(alvo):
 		return
 	
+	var rota: Array[Vector2] = [destino]
+	if is_inside_tree():
+		var main = get_tree().get_root().find_child("Main", true, false)
+		rota = IlhaSystemScript.rota_com_pontes(alvo.global_position, destino, IlhaSystemScript.pontes_estado(main))
 	var data: Dictionary = {
-		"destino": destino,
+		"destino": rota[0] if rota.size() > 0 else destino,
+		"rota": rota,
 		"modo": modo,
 		"last_pos": alvo.global_position,
 		"stuck_timer": 0.0,
@@ -44,6 +50,14 @@ func _physics_process(delta: float) -> void:
 		var dist = alvo.global_position.distance_to(destino)
 
 		if dist < 30.0:
+			var rota_restante: Array = data.get("rota", [])
+			if rota_restante.size() > 1:
+				rota_restante.pop_front()
+				data["rota"] = rota_restante
+				data["destino"] = rota_restante[0]
+				data["stuck_timer"] = 0.0
+				data["last_pos"] = alvo.global_position
+				continue
 			if not data["chegou_emitido"]:
 				data["chegou_emitido"] = true
 				emit_signal("chegou", alvo)
@@ -88,18 +102,16 @@ func _calcular_separacao(alvo: Node2D) -> Vector2:
 			count += 1
 	
 	if count > 0:
-		return (sep / count) * SEPARATION_STRENGTH
+		return ((sep / count) / SEPARATION_RADIUS) * SEPARATION_STRENGTH
 	return Vector2.ZERO
 
 func _virar_suave(alvo: Node2D, direcao: Vector2, delta: float) -> void:
-	if direcao.length() < 0.1:
-		return
-	
-	var target_angle = direcao.angle()
-	var current_angle = alvo.rotation
-	var diff = wrapf(target_angle - current_angle, -PI, PI)
-	
-	alvo.rotation = current_angle + diff * TURN_SPEED * delta
+	# Personagem sempre em pe: nunca girar o corpo, so espelhar o visual
+	alvo.rotation = 0.0
+	if absf(direcao.x) > 0.1:
+		var visual = alvo.get_node_or_null("CharacterVisual")
+		if visual:
+			visual.scale.x = -1.0 if direcao.x < 0.0 else 1.0
 
 func _verificar_travado(alvo: Node2D, data: Dictionary, delta: float) -> void:
 	var dist_moved = alvo.global_position.distance_to(data["last_pos"])

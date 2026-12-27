@@ -1,7 +1,7 @@
 extends CanvasLayer
 
 @onready var _label: Label = $InventoryLabel
-var _inventario: InventarioSystem
+var _inventario
 
 func _ready() -> void:
 	_inventario = get_node("/root/Main/InventarioSystem")

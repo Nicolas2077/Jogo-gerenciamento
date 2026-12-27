@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "muralha"
+nome = "Muralha de Troncos"
+descricao = "Parede de troncos amarrados com cipó: barra o caminho das sombras"
+efeito = "Bloqueia passagem e fere sombras encostadas (4 de dano)"
+custo = {"wood": 6, "fibra": 2}
+tamanho = Vector2i(3, 1)
+cor = Color(0.5, 0.38, 0.25, 1)
+dano_defesa = 4
+raio_defesa = 90.0
+producao_intervalo = 2.0
+categoria = "especial"
+nivel_clareira = 2

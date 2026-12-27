@@ -5,7 +5,12 @@
 [resource]
 script = ExtResource("1_def")
 id = "deposito"
-nome = "Depósito"
+nome = "Tronco-Celeiro"
+descricao = "Logística da vila: ponto de entrega dos Guardiões e mais espaço de armazenamento. Você e a Luma coletam direto para a HUD, sem precisar entregar aqui"
+efeito = "Guardiões entregam aqui; +100 de capacidade de armazenamento da vila"
 custo = {"wood": 2, "stone": 2}
 tamanho = Vector2i(3, 2)
 cor = Color(0.3, 0.5, 0.8, 1)
+categoria = "moradia"
+bonus_capacidade = 100
+nivel_clareira = 2

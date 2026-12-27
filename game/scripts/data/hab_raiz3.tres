@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="HabilidadeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/habilidade_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "raiz3"
+nome = "Coração da Clareira"
+ramo = "raiz"
+descricao = "Raio de recarga de Fôlego dobrado"
+custo = {"essencia": 15, "essencia_concentrada": 1}
+requisito = "raiz2a"
+exclui = ""
+coluna = 0
+linha = 2

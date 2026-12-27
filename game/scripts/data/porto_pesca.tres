@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "porto_pesca"
+nome = "Porto de Pesca"
+descricao = "Trapiche de tábuas sobre a água: redes recolhem peixe sem você pescar"
+efeito = "Gera 1 Comida a cada 18s, direto no inventário"
+custo = {"tabua": 6, "fibra": 4, "wood": 4}
+tamanho = Vector2i(3, 2)
+cor = Color(0.45, 0.6, 0.75, 1)
+producao_id = "comida"
+producao_qtd = 1
+producao_intervalo = 18.0
+categoria = "producao"
+nivel_clareira = 2

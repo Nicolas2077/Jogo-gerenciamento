@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ObjetivoDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/objetivo_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "prog_obsidiana"
+tipo = "coletar_recurso"
+alvo_id = "obsidiana"
+quantidade = 5
+descricao = "Colete Obsidiana no Bosque das Cinzas"
+recompensa = {"essencia": 12}

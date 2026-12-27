@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EquipamentoDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/equipamento_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "anel_ambar"
+nome = "Anel de Âmbar"
+tipo = "acessorio"
+descricao = "Anel de prata com âmbar da seiva que guarda calor da chama"
+custo = {"ambar": 2, "prata": 1}
+dano = 0
+alcance = 0.0
+defesa = 0
+bonus_folego = 40.0
+cor = Color(0.95, 0.7, 0.3, 1)

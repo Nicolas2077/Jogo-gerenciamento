@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="InimigoDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/inimigo_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "sombra_coracao"
+nome = "Sombra do Coração"
+vida_maxima = 80
+dano = 12
+velocidade = 115.0
+cor = Color(0.12, 0.3, 0.22, 1)
+drop = {"essencia_concentrada": 1, "essencia": 5}
+cospe = false
+alcance_cuspe = 0.0

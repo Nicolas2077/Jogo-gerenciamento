@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EquipamentoDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/equipamento_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "armadura_cristal"
+nome = "Armadura de Cristal e Obsidiana"
+tipo = "armadura"
+descricao = "Reduz 9 de dano e +20 Fôlego"
+custo = {"cristal": 4, "obsidiana": 4}
+dano = 0
+alcance = 0.0
+defesa = 9
+bonus_folego = 20.0
+cor = Color(0.45, 0.3, 0.65, 1)

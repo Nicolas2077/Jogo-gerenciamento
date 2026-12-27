@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ConsumivelDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/consumivel_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "pocao_vida"
+nome = "Poção de Vida"
+descricao = "Chá forte de erva medicinal e mel que fecha feridas da chama"
+efeito = "+40 de Vida ao usar"
+custo = {"erva_medicinal": 2, "mel": 1}
+requer_construcao = "laboratorio"
+cura_vida = 40
+recarga_folego = 0
+ganha_essencia = 0
+buff_dano_tiros = 0
+cor = Color(0.9, 0.35, 0.4, 1)

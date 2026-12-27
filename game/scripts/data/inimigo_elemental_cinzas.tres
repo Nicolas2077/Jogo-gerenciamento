@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="InimigoDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/inimigo_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "elemental_cinzas"
+nome = "Elemental de Cinzas"
+vida_maxima = 70
+dano = 12
+velocidade = 85.0
+cor = Color(0.9, 0.45, 0.2, 1)
+drop = {"carvao": 2, "essencia": 4}
+cospe = true
+alcance_cuspe = 230.0

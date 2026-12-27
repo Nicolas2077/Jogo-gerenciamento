@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "altar_chama"
+nome = "Altar da Chama"
+descricao = "Altar de pedra e flores luminosas onde a chama antiga respira fundo"
+efeito = "A cada 10s: 1 Flor Luminosa vira 3 Essência e +Fôlego; recarrega Fôlego no raio"
+custo = {"stone": 10, "flor_luminosa": 3, "essencia": 3}
+tamanho = Vector2i(2, 2)
+cor = Color(0.9, 0.75, 0.4, 1)
+raio_folego = 300.0
+producao_id = "essencia"
+producao_qtd = 3
+producao_intervalo = 10.0
+consome_id = "flor_luminosa"
+consome_qtd = 1
+categoria = "especial"
+nivel_clareira = 3

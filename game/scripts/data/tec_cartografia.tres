@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TecnologiaDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tecnologia_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "cartografia"
+nome = "Cartografia da Floresta"
+descricao = "Mapas em casca dos bosques antigos: você se cansa menos longe"
+efeito = "Fôlego drena 20% mais devagar longe da Clareira"
+custo = {"fibra": 4, "essencia": 4}

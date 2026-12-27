@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EquipamentoDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/equipamento_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "escudo_casca"
+nome = "Escudo de Casca"
+tipo = "armadura"
+descricao = "Escudo de casca grossa e osso antigo que segura as garras das sombras"
+custo = {"couro_casca": 3, "osso": 2, "tabua": 2}
+dano = 0
+alcance = 0.0
+defesa = 4
+bonus_folego = 10.0
+cor = Color(0.55, 0.42, 0.3, 1)

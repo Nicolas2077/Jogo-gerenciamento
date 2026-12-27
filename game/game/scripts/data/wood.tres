@@ -8,4 +8,6 @@ id = "wood"
 nome = "Madeira"
 tempo_coleta = 1.0
 quantidade_padrao = 5
+quantidade_maxima = 5
+tempo_regen = 10.0
 cor = Color(0.3, 0.6, 0.2, 1)

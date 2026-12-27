@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ObjetivoDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/objetivo_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "construir_deposito"
+tipo = "construir_edificio"
+alvo_id = "deposito"
+quantidade = 1
+descricao = "Construa o Tronco-Celeiro: entrega dos Guardiões e +100 de armazenamento"
+recompensa = {"wood": 3}

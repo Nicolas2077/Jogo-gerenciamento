@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MissaoDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/missao_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "missao_comida"
+titulo = "Fome da Árvore Anciã"
+descricao = "Entregue 5 Comida à Árvore Anciã da Clareira"
+entrega_id = "comida"
+entrega_qtd = 5
+recompensa = {"essencia": 3}

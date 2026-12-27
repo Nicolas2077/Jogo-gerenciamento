@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "celeiro"
+nome = "Celeiro de Sementes"
+descricao = "Celeiro de madeira e palha que guarda sementes e colheitas da Clareira"
+efeito = "A cada 14s: 1 Semente vira 3 Comida"
+custo = {"wood": 10, "fibra": 4, "argila": 2}
+tamanho = Vector2i(3, 2)
+cor = Color(0.8, 0.65, 0.35, 1)
+producao_id = "comida"
+producao_qtd = 3
+producao_intervalo = 14.0
+consome_id = "semente"
+consome_qtd = 1
+categoria = "moradia"
+nivel_clareira = 2

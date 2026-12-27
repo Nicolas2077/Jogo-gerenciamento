@@ -5,7 +5,12 @@
 [resource]
 script = ExtResource("1_def")
 id = "casa"
-nome = "Casa"
+nome = "Ninho dos Guardiões"
+descricao = "Ninho de troncos e folhas onde os Guardiões de Madeira descansam. Só faz sentido quando um Guardião está perto de existir: libere a Ponte e o Ateliê primeiro"
+efeito = "+1 limite de Guardiões"
 custo = {"wood": 3}
 tamanho = Vector2i(2, 2)
 cor = Color(0.8, 0.4, 0.2, 1)
+bonus_limite_guardioes = 1
+categoria = "moradia"
+nivel_clareira = 2

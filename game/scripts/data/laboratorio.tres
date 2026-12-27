@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "laboratorio"
+nome = "Laboratório de Ervas"
+descricao = "Bancada de vidro e ervas: prepara Poções de Vida sozinho"
+efeito = "A cada 16s: 1 Erva Medicinal vira 1 Poção de Vida"
+custo = {"vidro": 5, "tabua": 6, "erva_medicinal": 3}
+tamanho = Vector2i(3, 2)
+cor = Color(0.4, 0.8, 0.6, 1)
+producao_id = "pocao_vida"
+producao_qtd = 1
+producao_intervalo = 16.0
+consome_id = "erva_medicinal"
+consome_qtd = 1
+categoria = "producao"
+nivel_clareira = 3

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="InimigoDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/inimigo_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "sapo_venenoso"
+nome = "Sapo Venenoso"
+vida_maxima = 34
+dano = 7
+velocidade = 80.0
+cor = Color(0.35, 0.7, 0.3, 1)
+drop = {"erva_medicinal": 1, "essencia": 2}
+cospe = true
+alcance_cuspe = 200.0

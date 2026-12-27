@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/npc_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "mercador_errante"
+nome = "Mercador Errante"
+papel = "Troca Comida por Cristal na Clareira"
+cor = Color(0.85, 0.65, 0.3, 1)
+falas_antes = Array[String](["Ora, ora! Uma chama com mochila! Sou o Mercador Errante, compro e vendo de bosque em bosque.", "Minha troca de sempre: 5 de Comida por 2 de Cristal. Comida vira Essência na sua Fogueira, mas Cristal... Cristal é tesouro!", "E aí, fechamos negócio?"])
+falas_durante = Array[String](["Voltou pela troca? 5 de Comida, 2 de Cristal. Preço de amigo da floresta!"])
+falas_depois = Array[String](["Bom negócio, chama esperta! Quando juntar mais Comida, meu tapete está aqui."])
+falas_ambiente = Array[String](["Cristal brilha, Comida alimenta...", "Preço bom, só hoje!", "Já viu um Guardião de Madeira? Quero um!"])
+missao_titulo = "Troca do Mercador"
+entrega_id = "comida"
+entrega_qtd = 5
+recompensa = {"cristal": 2}

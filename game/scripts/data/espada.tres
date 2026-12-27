@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="FerramentaDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ferramenta_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "espada"
+nome = "Espada de Espinho"
+descricao = "Espada de Ferro do Bosque e tábua para enfrentar as sombras"
+efeito = "Clique na sombra para atacar: 15 de dano"
+custo = {"ferro": 3, "tabua": 2}
+tipo_recurso_afetado = ""
+bonus_velocidade = 0.0
+dano = 15
+alcance = 110.0
