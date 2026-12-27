@@ -4,9 +4,9 @@ tags: [inicio, estado-atual, resumo]
 
 # Estado Atual
 
-> **Última atualização**: 2026-12-25  
-> **Último commit**: `e1d48a9` Correcao: bonus de ferramentas para jogador e trabalhadores.  
-> **Branch**: master (commitado e pusheado).
+> **Última atualização**: 2026-12-26  
+> **Último commit**: `2feca72` Adiciona icone do projeto e script de suite de testes.  
+> **Branch**: master (commitado, push pendente de permissao).
 
 ---
 
@@ -73,6 +73,10 @@ tags: [inicio, estado-atual, resumo]
 - `scripts/visuals/click_marker.gd`: anel expansivo instanciado no clique
 - Separação total visual↔lógica: zero mudança nas regras de coleta/movimento/inventário
 - Assets programáticos desenhados via código (CanvasItem._draw)
+- `game/assets/icon.svg`: ícone placeholder da janela do projeto (corrigia erro `res://assets/icon.svg` não encontrado)
+
+### Licoes desta sessao
+- Todo teste headless precisa de `--path` apontando para a pasta `game`, senao `res://` nao resolve e os tipos `class_name` nao sao encontrados. Nao era mudanca de API do Godot 4.8. Daqui pra frente todo comando de teste usa `--path`, como o `run_all_tests.bat` ja faz.
 
 ### Testes [EXISTE]
 - `tests/test_main.gd` ✓ (exit code 0)
