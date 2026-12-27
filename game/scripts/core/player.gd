@@ -1,0 +1,508 @@
+extends CharacterBody2D
+class_name Player
+const IlhaSystemScript = preload("res://scripts/systems/ilha_sistema.gd")
+
+@export var speed: float = 300.0
+
+# Vida (inimigos tiram; morte renasce na base sem perder o save)
+var vida_maxima: int = 100
+var vida: int = 100
+
+# Espirito da Floresta: a chama interna respira Essencia (dados em espirito.tres)
+var folego: float = 100.0
+var _espirito = null
+var _timer_sem_folego: float = 0.0
+
+var _alvo_ataque = null
+var _cooldown_ataque: float = 0.0
+
+var _movement_system: Node
+var _inventario
+var _ferramenta_sys: Node
+var _alvo_coleta = null
+var _esta_coletando: bool = false
+var _tempo_coleta: float = 0.0
+var _tempo_coleta_total: float = 0.0
+var _tempo_interagir: float = 0.0
+var _interagir_segurado_disparou: bool = false
+
+## Progresso da coleta em andamento, para a barrinha sobre o recurso.
+func progresso_coleta() -> Dictionary:
+	if not _esta_coletando or not is_instance_valid(_alvo_coleta) or _tempo_coleta_total <= 0.0:
+		return {}
+	return {"item": str(_alvo_coleta.get("resource_id")), "fracao": clampf(_tempo_coleta / _tempo_coleta_total, 0.0, 1.0), "alvo": _alvo_coleta}
+
+func _ready() -> void:
+	_movement_system = get_node_or_null("/root/Main/MovementSystem")
+	if _movement_system:
+		if not _movement_system.chegou.is_connected(_on_chegou):
+			_movement_system.chegou.connect(_on_chegou)
+		if not _movement_system.travado.is_connected(_on_travado):
+			_movement_system.travado.connect(_on_travado)
+
+	_inventario = get_node_or_null("/root/Main/InventarioSystem")
+	_ferramenta_sys = get_node_or_null("/root/Main/FerramentaSystem")
+	_espirito = load("res://scripts/data/espirito.tres")
+	if _espirito:
+		folego = folego_maximo()
+
+func _hab(id_hab: String) -> bool:
+	var hab = get_node_or_null("/root/Main/HabilidadesSystem")
+	return hab != null and hab.tem(id_hab)
+
+func folego_maximo() -> float:
+	var base = _espirito.folego_maximo if _espirito else 100.0
+	var equipamentos = get_node_or_null("/root/Main/EquipamentosSystem")
+	var bonus_equip = equipamentos.bonus_folego_total() if equipamentos else 0.0
+	return base + (50.0 if _hab("vento1") else 0.0) + bonus_equip
+
+func get_speed() -> float:
+	var resultado = speed * (1.25 if _hab("vento2a") else 1.0)
+	var equipamentos = get_node_or_null("/root/Main/EquipamentosSystem")
+	if equipamentos and equipamentos.equipado_id("botas") == "botas_fibra":
+		resultado *= 1.2  # Botas de Fibra
+	if _espirito and folego <= 0.0:
+		return resultado * _espirito.multiplicador_lento
+	return resultado
+
+func receber_dano(qtd: int) -> void:
+	var equipamentos = get_node_or_null("/root/Main/EquipamentosSystem")
+	var defesa = equipamentos.defesa_total() if equipamentos else 0
+	vida -= maxi(1, qtd - defesa)
+	if vida <= 0:
+		# A chama apaga e reacende na base: renasce sem perder o save.
+		vida = vida_maxima
+		if _espirito:
+			folego = folego_maximo()
+		_cancelar_coleta_atual()
+		_alvo_ataque = null
+		if _movement_system:
+			_movement_system.parar(self)
+		global_position = Vector2(640, 360)
+		var construcao = get_node_or_null("/root/Main/ConstrucaoSystem")
+		if construcao:
+			construcao.emit_signal("aviso_exibido", "Sua chama apagou... voce renasceu na base.")
+
+func _perto_da_base() -> bool:
+	if not _espirito:
+		return true
+	var raio = _espirito.raio_base * (2.0 if _hab("raiz3") else 1.0)
+	if global_position.distance_to(Vector2(640, 360)) <= raio:
+		return true
+	var main = get_tree().get_root().find_child("Main", true, false)
+	if main:
+		var construcao = main.get_node_or_null("ConstrucaoSystem")
+		for c in main.get_children():
+			if (c.get("building_id") != null) and not c.is_queued_for_deletion():
+				var raio_c = raio
+				if construcao and construcao.building_definitions.has(c.building_id):
+					var def_c = construcao.building_definitions[c.building_id]
+					if def_c.raio_folego > 0.0:
+						raio_c = def_c.raio_folego
+					elif c.building_id != "deposito":
+						continue
+				elif c.building_id != "deposito":
+					continue
+				if global_position.distance_to(c.global_position) <= raio_c:
+					return true
+	return false
+
+func _atualizar_folego(delta: float) -> void:
+	if not _espirito:
+		return
+	if _perto_da_base():
+		folego = minf(folego + _espirito.recarga_base_por_segundo * delta, folego_maximo())
+	else:
+		var dreno = _espirito.dreno_por_segundo
+		# Quanto mais longe (ilha mais avancada), mais o Folego aperta.
+		dreno *= 1.0 + 0.25 * float(maxi(IlhaSystemScript.lado(global_position), 0))
+		if _hab("vento3"):
+			dreno *= 0.5
+		var equipamentos = get_node_or_null("/root/Main/EquipamentosSystem")
+		if equipamentos and equipamentos.equipado_id("acessorio") == "amuleto_essencia":
+			dreno *= 0.75
+		var clima = get_node_or_null("/root/Main/ClimaSystem")
+		if clima and clima.chovendo:
+			dreno *= 1.8  # a chuva apaga a chama mais rapido
+		if equipamentos and equipamentos.equipado_id("acessorio") == "tocha_mao":
+			dreno *= 0.8  # Tocha de Mao ilumina e protege a chama
+		var tec = get_node_or_null("/root/Main/TecnologiaSystem")
+		if tec and tec.pesquisada("cartografia"):
+			dreno *= 0.8
+		var eventos = get_node_or_null("/root/Main/EventosSystem")
+		if eventos and eventos.ativo("eclipse"):
+			dreno *= 1.6  # eclipse: a chama respira com dificuldade
+		folego = maxf(folego - dreno * delta, 0.0)
+		# Respira Essencia do inventario quando o folego aperta.
+		if folego < _espirito.limiar_consumo and _inventario and _inventario.consultar("essencia") > 0:
+			_inventario.remover("essencia", 1)
+			folego = minf(folego + _espirito.essencia_folego, folego_maximo())
+	if folego <= 0.0:
+		_timer_sem_folego += delta
+		modulate = Color(1, 0.55, 0.55, 0.75 + 0.25 * sin(Time.get_ticks_msec() / 150.0))
+		if _timer_sem_folego >= _espirito.dano_sem_folego_intervalo:
+			_timer_sem_folego = 0.0
+			receber_dano(1)
+	else:
+		_timer_sem_folego = 0.0
+		modulate = Color.WHITE
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		handle_click(get_global_mouse_position())
+
+func handle_click(mouse_pos: Vector2) -> void:
+	var dialogo = get_node_or_null("/root/Main/DialogoSystem")
+	if dialogo and dialogo.aberto():
+		dialogo.avancar()
+		return
+	if true:
+		# Clique num Guardiao: abre ordens rapidas.
+		var guardiao_perto = null
+		var menor_dist_guardiao := 64.0
+		for guardiao in get_tree().get_nodes_in_group("workers"):
+			if is_instance_valid(guardiao):
+				var d_trab = mouse_pos.distance_to(guardiao.global_position)
+				if d_trab < menor_dist_guardiao:
+					menor_dist_guardiao = d_trab
+					guardiao_perto = guardiao
+		if guardiao_perto:
+			var hud = get_node_or_null("/root/Main/HUD")
+			if hud and hud.has_method("mostrar_ordens"):
+				hud.mostrar_ordens(guardiao_perto)
+			return
+
+		# Clique em inimigo: ataca com a Espada (ou avisa que falta ela).
+		var inimigo_perto = null
+		var menor_dist_inimigo := 80.0
+		for inimigo in get_tree().get_nodes_in_group("inimigos"):
+			if is_instance_valid(inimigo):
+				var d_inimigo = mouse_pos.distance_to(inimigo.global_position)
+				if d_inimigo < menor_dist_inimigo:
+					menor_dist_inimigo = d_inimigo
+					inimigo_perto = inimigo
+		if inimigo_perto:
+			atacar_inimigo(inimigo_perto)
+			return
+
+		# Clique num NPC: conversa (missao aceita/entregue pela fala).
+		var npc_perto = null
+		var menor_dist_npc := 80.0
+		for npc in get_tree().get_nodes_in_group("npcs"):
+			if is_instance_valid(npc):
+				var d_npc = mouse_pos.distance_to(npc.global_position)
+				if d_npc < menor_dist_npc:
+					menor_dist_npc = d_npc
+					npc_perto = npc
+		if npc_perto:
+			if global_position.distance_to(npc_perto.global_position) <= 200.0:
+				if dialogo:
+					dialogo.iniciar(npc_perto.npc_id)
+			elif _movement_system:
+				_movement_system.ir_para(self, npc_perto.global_position + Vector2(-56, 0))
+			return
+		# Clique na agua perto da margem: pescar.
+		if IlhaSystemScript.lado(mouse_pos) == -1 and global_position.distance_to(mouse_pos) <= 220.0:
+			_pescar()
+			return
+
+		var click_marker = get_tree().get_root().find_child("ClickMarker", true, false)
+		if click_marker and click_marker.has_method("add_marker"):
+			click_marker.add_marker(mouse_pos)
+
+		var space_state = get_world_2d().direct_space_state
+		var query = PhysicsPointQueryParameters2D.new()
+		query.position = mouse_pos
+		query.collide_with_bodies = true
+		query.collide_with_areas = true
+		var results = space_state.intersect_point(query)
+
+		for result in results:
+			var collider = result.collider
+			if (collider.get("resource_id") != null):
+				ir_para_recurso(collider)
+				return
+			if (collider.get("building_id") != null) and collider.building_id == "fazenda" and collider.has_method("esta_pronta") and collider.esta_pronta():
+				ir_para_fazenda(collider)
+				return
+
+		var mais_perto: Node2D = null
+		var menor_dist := 72.0
+		for node in get_tree().get_nodes_in_group("recursos"):
+			if (node.get("resource_id") != null):
+				var d := mouse_pos.distance_to(node.global_position)
+				if d < menor_dist:
+					menor_dist = d
+					mais_perto = node
+		if mais_perto:
+			ir_para_recurso(mais_perto)
+			return
+
+		# Procura tambem por fazenda pronta mais proxima
+		var main = get_tree().get_root().find_child("Main", true, false)
+		if main:
+			var fazenda_perto = null
+			var menor_dist_f := 72.0
+			for child in main.get_children():
+				if (child.get("building_id") != null) and child.building_id == "fazenda" and child.has_method("esta_pronta") and child.esta_pronta():
+					var d := mouse_pos.distance_to(child.global_position)
+					if d < menor_dist_f:
+						menor_dist_f = d
+						fazenda_perto = child
+			if fazenda_perto:
+				ir_para_fazenda(fazenda_perto)
+				return
+
+		_cancelar_coleta_atual()
+		if _movement_system:
+			_movement_system.ir_para(self, mouse_pos)
+
+func atacar_inimigo(inimigo) -> void:
+	if not is_instance_valid(inimigo):
+		return
+	if not _ferramenta_sys:
+		_ferramenta_sys = get_node_or_null("/root/Main/FerramentaSystem")
+	var equipamentos = get_node_or_null("/root/Main/EquipamentosSystem")
+	var tem_arma = equipamentos and equipamentos.equipado("arma") != null
+	if not tem_arma and (not _ferramenta_sys or not _ferramenta_sys.tem("espada")):
+		var construcao = get_node_or_null("/root/Main/ConstrucaoSystem")
+		if construcao:
+			construcao.emit_signal("aviso_exibido", "Voce precisa de uma arma para lutar com as sombras! (Espada de Espinho, Arco ou Cajado)")
+		return
+	_cancelar_coleta_atual()
+	_alvo_ataque = inimigo
+	_tentar_golpe()
+
+func _tentar_golpe() -> void:
+	if not is_instance_valid(_alvo_ataque) or _cooldown_ataque > 0.0:
+		return
+	var equipamentos = get_node_or_null("/root/Main/EquipamentosSystem")
+	var arma = equipamentos.equipado("arma") if equipamentos else null
+	var def = _ferramenta_sys.definicoes.get("espada") if _ferramenta_sys else null
+	var alcance = arma.alcance if arma else (def.alcance if def else 110.0)
+	if global_position.distance_to(_alvo_ataque.global_position) <= alcance:
+		_cooldown_ataque = 0.5
+		var dano_golpe = arma.dano if arma else (def.dano if def else 15)
+		if arma and arma.id == "arco" and _inventario and _inventario.consultar("flechas_buff") > 0:
+			_inventario.remover("flechas_buff", 1)
+			dano_golpe += 8  # Flechas de Cristal
+		var tec = get_node_or_null("/root/Main/TecnologiaSystem")
+		if tec and tec.pesquisada("defesa"):
+			dano_golpe += 15
+		if _hab("chama1"):
+			dano_golpe += 10
+		var alvo_golpe = _alvo_ataque
+		alvo_golpe.receber_dano(dano_golpe)
+		if (arma and arma.id == "cajado") or (_hab("chama2b") and is_instance_valid(alvo_golpe)):
+			for outro in get_tree().get_nodes_in_group("inimigos"):
+				if outro != alvo_golpe and is_instance_valid(outro) and outro.global_position.distance_to(alvo_golpe.global_position) <= 100.0:
+					outro.receber_dano(dano_golpe / 2)
+		if not is_instance_valid(_alvo_ataque) or _alvo_ataque.is_queued_for_deletion():
+			_alvo_ataque = null
+	elif _movement_system:
+		_movement_system.ir_para(self, _alvo_ataque.global_position)
+
+var _pescando: bool = false
+var _timer_pesca: float = 0.0
+
+func _pescar() -> void:
+	if _pescando:
+		return
+	_pescando = true
+	_timer_pesca = 0.0
+	var construcao = get_node_or_null("/root/Main/ConstrucaoSystem")
+	if construcao:
+		construcao.emit_signal("aviso_exibido", "Pescando...")
+
+func _on_chegou(alvo: Node2D) -> void:
+	if alvo != self:
+		return
+
+	if _alvo_coleta != null and is_instance_valid(_alvo_coleta):
+		if _movement_system:
+			_movement_system.parar(self)
+
+		if (_alvo_coleta.get("building_id") != null) and _alvo_coleta.building_id == "fazenda":
+			# Colheita instantanea da fazenda
+			var comida_qtd = _alvo_coleta.colher()
+			if comida_qtd > 0 and _inventario:
+				_inventario.adicionar("comida", comida_qtd)
+				if _espirito:
+					folego = minf(folego + _espirito.bonus_por_coleta * 2.0, folego_maximo())
+			_alvo_coleta = null
+			_esta_coletando = false
+			_tempo_coleta = 0.0
+		else:
+			_iniciar_coleta(_alvo_coleta)
+
+func _on_travado(alvo: Node2D) -> void:
+	if alvo == self:
+		_cancelar_coleta_atual()
+
+func ir_para_recurso(recurso) -> void:
+	if not is_instance_valid(recurso):
+		return
+
+	_cancelar_coleta_atual()
+	_alvo_coleta = recurso
+	if _movement_system:
+		var dir = (global_position - recurso.global_position).normalized()
+		if dir == Vector2.ZERO:
+			dir = Vector2.DOWN
+		_movement_system.ir_para(self, recurso.global_position + dir * 44.0)
+
+func ir_para_fazenda(fazenda) -> void:
+	if not is_instance_valid(fazenda):
+		return
+
+	_cancelar_coleta_atual()
+	_alvo_coleta = fazenda
+	if _movement_system:
+		var dir = (global_position - fazenda.global_position).normalized()
+		if dir == Vector2.ZERO:
+			dir = Vector2.DOWN
+		_movement_system.ir_para(self, fazenda.global_position + dir * 84.0) # fazenda 3x2: 44px e dentro da colisao
+
+func _iniciar_coleta(recurso) -> void:
+	if _esta_coletando:
+		return
+
+	if not is_instance_valid(recurso):
+		_alvo_coleta = null
+		return
+
+	_esta_coletando = true
+	_tempo_coleta = 0.0
+
+	if recurso.definition != null:
+		_tempo_coleta_total = recurso.definition.tempo_coleta
+	else:
+		_tempo_coleta_total = 1.0
+
+	# Aplica bonus da ferramenta (coleta mais rapida) - sempre, independente de ter definicao
+	if not _ferramenta_sys:
+		_ferramenta_sys = get_node_or_null("/root/Main/FerramentaSystem")
+	if _ferramenta_sys and _ferramenta_sys.has_method("bonus_multiplicador"):
+		_tempo_coleta_total *= _ferramenta_sys.bonus_multiplicador(recurso.resource_id)
+
+func _cancelar_coleta_atual() -> void:
+	if _esta_coletando or _alvo_coleta != null:
+		_esta_coletando = false
+		_tempo_coleta = 0.0
+		_alvo_coleta = null
+
+func _acao_controle(delta: float = 0.0) -> void:
+	var dialogo = get_node_or_null("/root/Main/DialogoSystem")
+	if dialogo and dialogo.aberto():
+		if Input.is_action_just_pressed("interagir") or Input.is_action_just_pressed("coletar_atacar"):
+			dialogo.avancar()
+		elif Input.is_action_just_pressed("cancelar"):
+			dialogo.fechar()
+		return
+	# Controle: X coleta/ataca o alvo mais perto, A interage, LB troca arma.
+	if Input.is_action_just_pressed("coletar_atacar"):
+		var melhor_pos = global_position + Vector2(90, 0)
+		var menor = 240.0
+		for inimigo in get_tree().get_nodes_in_group("inimigos"):
+			if is_instance_valid(inimigo) and global_position.distance_to(inimigo.global_position) < menor:
+				menor = global_position.distance_to(inimigo.global_position)
+				melhor_pos = inimigo.global_position
+		for recurso in get_tree().get_nodes_in_group("recursos"):
+			if (recurso.get("resource_id") != null) and recurso.quantidade_restante > 0 and global_position.distance_to(recurso.global_position) < menor:
+				menor = global_position.distance_to(recurso.global_position)
+				melhor_pos = recurso.global_position
+		handle_click(melhor_pos)
+	# E/A: toque rapido faz a acao contextual do alvo perto;
+	# segurar faz a secundaria (mover construcao), como no balaozinho.
+	var hud = get_node_or_null("/root/Main/HUD")
+	if Input.is_action_just_pressed("interagir"):
+		_tempo_interagir = 0.0
+		_interagir_segurado_disparou = false
+	if Input.is_action_pressed("interagir") and not _interagir_segurado_disparou:
+		_tempo_interagir += delta
+		if _tempo_interagir >= 0.55:
+			_interagir_segurado_disparou = true
+			if hud and hud.has_method("executar_contextual"):
+				hud.executar_contextual(true)
+	if Input.is_action_just_released("interagir") and not _interagir_segurado_disparou:
+		var fez = false
+		if hud and hud.has_method("executar_contextual"):
+			fez = hud.executar_contextual(false)
+		if not fez:
+			var encomendas = get_node_or_null("/root/Main/EncomendasSystem")
+			if encomendas:
+				encomendas.interagir()
+	if Input.is_action_just_pressed("auto_coleta"):
+		if _inventario:
+			var ligada = _inventario.alternar_auto_coleta()
+			var hud2 = get_node_or_null("/root/Main/HUD")
+			if hud2 and hud2.has_method("_on_aviso_exibido"):
+				hud2._on_aviso_exibido("AUTO COLETA DE ITENS " + ("LIGADO" if ligada else "DESLIGADO"))
+	if Input.is_action_just_pressed("trocar_equipamento"):
+		var equipamentos = get_node_or_null("/root/Main/EquipamentosSystem")
+		if equipamentos:
+			var armas = ["espada", "arco", "cajado"].filter(func(id_arma): return equipamentos.tem(id_arma))
+			if not armas.is_empty():
+				var atual = armas.find(equipamentos.equipado_id("arma"))
+				equipamentos.equipar(armas[(atual + 1) % armas.size()])
+
+func _physics_process(delta: float) -> void:
+	_acao_controle(delta)
+	_atualizar_folego(delta)
+	if _pescando:
+		_timer_pesca += delta
+		if _timer_pesca >= (0.5 if _hab("vento2b") else 3.0):
+			_pescando = false
+			var qtd_pesca = 1
+			var tec_pesca = get_node_or_null("/root/Main/TecnologiaSystem")
+			if tec_pesca and tec_pesca.pesquisada("pesca_avancada"):
+				qtd_pesca = 2
+			if _inventario:
+				_inventario.pegar_ou_chao("comida", qtd_pesca, global_position)
+			if _espirito:
+				folego = minf(folego + _espirito.bonus_por_coleta, folego_maximo())
+			var construcao_pesca = get_node_or_null("/root/Main/ConstrucaoSystem")
+			if construcao_pesca:
+				construcao_pesca.emit_signal("aviso_exibido", "Pescou " + str(qtd_pesca) + " Comida! (Comida vira Essencia na Fogueira)")
+	_cooldown_ataque = maxf(_cooldown_ataque - delta, 0.0)
+	if is_instance_valid(_alvo_ataque):
+		_tentar_golpe()
+	elif _alvo_ataque != null:
+		_alvo_ataque = null
+	var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if input_dir.length() > 0.1:
+		_cancelar_coleta_atual()
+		if _movement_system:
+			_movement_system.parar(self)
+		velocity = input_dir * get_speed()
+		move_and_slide()
+	elif not (_movement_system and self in _movement_system._moving_nodes):
+		if _esta_coletando and is_instance_valid(_alvo_coleta):
+			_tempo_coleta += delta
+			if _tempo_coleta >= _tempo_coleta_total:
+				_finalizar_coleta()
+		elif _esta_coletando and not is_instance_valid(_alvo_coleta):
+			_cancelar_coleta_atual()
+
+func _finalizar_coleta() -> void:
+	if not is_instance_valid(_alvo_coleta):
+		_cancelar_coleta_atual()
+		return
+
+	if _inventario and not _inventario.pode_pegar(str(_alvo_coleta.get("resource_id"))):
+		_inventario.emit_signal("mochila_cheia", str(_alvo_coleta.get("resource_id")))
+		_cancelar_coleta_atual()
+		return
+	var colhido = _alvo_coleta.coletar(1)
+	if colhido > 0 and _inventario:
+		_inventario.adicionar(_alvo_coleta.resource_id, colhido)
+		if _espirito:
+			folego = minf(folego + _espirito.bonus_por_coleta, folego_maximo())
+
+	if _alvo_coleta.quantidade_restante <= 0 or not is_instance_valid(_alvo_coleta):
+		_alvo_coleta = null
+		_esta_coletando = false
+		_tempo_coleta = 0.0
+	else:
+		_tempo_coleta = 0.0
+		_iniciar_coleta(_alvo_coleta)

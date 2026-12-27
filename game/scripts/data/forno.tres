@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "forno"
+nome = "Forno de Barro"
+descricao = "Forno de argila que funde Areia Clara em Vidro da Floresta"
+efeito = "A cada 12s: 2 Areia viram 1 Vidro"
+custo = {"argila": 6, "stone": 6, "wood": 4}
+tamanho = Vector2i(2, 2)
+cor = Color(0.75, 0.45, 0.3, 1)
+producao_id = "vidro"
+producao_qtd = 1
+producao_intervalo = 12.0
+consome_id = "areia"
+consome_qtd = 2
+categoria = "producao"
+nivel_clareira = 3

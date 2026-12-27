@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "torre_vigia"
+nome = "Torre de Vigia"
+descricao = "Torre de troncos com sino de osso: atira pedras nas sombras que chegam perto"
+efeito = "Atira nas sombras a até 300px (12 de dano a cada 2s)"
+custo = {"wood": 12, "stone": 6, "osso": 2}
+tamanho = Vector2i(2, 2)
+cor = Color(0.55, 0.42, 0.3, 1)
+dano_defesa = 12
+raio_defesa = 300.0
+producao_intervalo = 2.0
+categoria = "especial"
+nivel_clareira = 2

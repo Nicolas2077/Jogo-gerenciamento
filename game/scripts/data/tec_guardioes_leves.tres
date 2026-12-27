@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TecnologiaDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tecnologia_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "guardioes_leves"
+nome = "Guardiões Leves"
+descricao = "Juntas de cipó e madeira oca deixam os Guardiões ágeis"
+efeito = "Guardiões 20% mais rápidos"
+custo = {"fibra": 6, "essencia": 3}

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="InimigoDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/inimigo_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "cogumelo_ambulante"
+nome = "Cogumelo Ambulante"
+vida_maxima = 24
+dano = 4
+velocidade = 70.0
+cor = Color(0.8, 0.5, 0.4, 1)
+drop = {"cogumelo": 2, "essencia": 1}
+cospe = false
+alcance_cuspe = 0.0

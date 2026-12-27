@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/npc_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "curandeira_flores"
+nome = "Curandeira das Flores"
+papel = "Prepara poções no Bosque do Cristal"
+cor = Color(0.85, 0.55, 0.75, 1)
+falas_antes = Array[String](["Não tenha medo, chama ferida. Sou a Curandeira das Flores, cuido de quem atravessa o Bosque do Cristal.", "A Sentinela Corrompida guarda este bosque. Sem Fôlego e sem vida, nenhuma chama passa.", "Traga-me 3 de Erva Medicinal e eu preparo 2 Poções de Vida para sua mochila. Aceita?"])
+falas_durante = Array[String](["As flores já abriram. Trouxe minhas 3 de Erva Medicinal?"])
+falas_depois = Array[String](["Pronto: poções fresquinhas. Use na Mochila quando as sombras apertarem. Cuide-se, chama."])
+falas_ambiente = Array[String](["Flor que brilha, ferida que fecha...", "Respire o perfume e siga.", "O Cristal também cura, sabia?"])
+missao_titulo = "Ervas para Poções"
+entrega_id = "erva_medicinal"
+entrega_qtd = 3
+recompensa = {"pocao_vida": 2}

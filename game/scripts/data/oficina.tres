@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "oficina"
+nome = "Ateliê dos Guardiões"
+descricao = "Ateliê onde tábuas, ferro e Essência viram Ferramentas, Corações de Madeira e Guardiões animados"
+efeito = "Produz Ferramenta e Coração de Madeira; monta Guardiões que bebem Essência"
+custo = {"tabua": 8, "ferro": 6}
+tamanho = Vector2i(3, 2)
+cor = Color(0.55, 0.42, 0.65, 1)
+categoria = "producao"
+nivel_clareira = 2

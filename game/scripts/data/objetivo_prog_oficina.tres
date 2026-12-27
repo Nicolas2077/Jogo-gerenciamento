@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ObjetivoDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/objetivo_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "prog_oficina"
+tipo = "construir_edificio"
+alvo_id = "oficina"
+quantidade = 1
+descricao = "Construa o Ateliê dos Guardiões"
+recompensa = {"essencia": 5}

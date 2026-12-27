@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "tocha"
+nome = "Tocha da Clareira"
+descricao = "Tocha alta de resina: sua luz recarrega o Fôlego e queima sombras perto"
+efeito = "Recarrega Fôlego no raio e fere sombras perto (3 de dano)"
+custo = {"wood": 3, "resina": 2}
+tamanho = Vector2i(1, 1)
+cor = Color(0.95, 0.7, 0.3, 1)
+raio_folego = 220.0
+dano_defesa = 3
+raio_defesa = 150.0
+producao_intervalo = 2.0
+categoria = "especial"
+nivel_clareira = 1
