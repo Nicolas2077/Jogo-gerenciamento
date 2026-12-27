@@ -10,6 +10,7 @@ var _auto_save_timer: float = 0.0
 
 var _inventario: InventarioSystem
 var _construcao: ConstrucaoSystem
+var _objetivo_sys = null
 var _player: Node2D
 var _main: Node
 
@@ -18,6 +19,7 @@ func _ready() -> void:
 	if _main:
 		_inventario = _main.get_node_or_null("InventarioSystem")
 		_construcao = _main.get_node_or_null("ConstrucaoSystem")
+		_objetivo_sys = _main.get_node_or_null("ObjetivoSystem")
 		_player = _main.get_node_or_null("Player")
 	# Ao abrir o jogo de verdade (Main é a cena atual), carrega o save.
 	# Nos testes a cena é instanciada à mão, então não carrega e a suíte
@@ -68,6 +70,14 @@ func salvar() -> void:
 	for r in get_tree().get_nodes_in_group("recursos"):
 		if r is ResourceNode and is_instance_valid(r):
 			linhas.append("res:" + str(r.global_position.x) + "," + str(r.global_position.y) + "=" + str(r.quantidade_restante))
+
+	# Estado dos objetivos
+	if _objetivo_sys:
+		var estado = _objetivo_sys.salvar_estado()
+		linhas.append("obj:index=" + str(estado["indice_atual"]))
+		linhas.append("obj:progresso=" + str(estado["progresso"]))
+		for pago in estado["recompensas_pagas"]:
+			linhas.append("obj:pago=" + str(pago))
 
 	var file = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file:
@@ -210,6 +220,27 @@ func carregar() -> bool:
 	if _construcao:
 		_construcao.trabalhadores_atual = get_tree().get_nodes_in_group("workers").filter(
 			func(w): return not w.is_queued_for_deletion()).size()
+
+	# Objetivos: restaura indice, progresso e recompensas ja pagas (sem pagar de novo)
+	if _objetivo_sys:
+		var indice = -1
+		var progresso = 0
+		var pagos: Array[String] = []
+		for linha in linhas:
+			if linha.begins_with("obj:index="):
+				indice = linha.substr(10).to_int()
+			elif linha.begins_with("obj:progresso="):
+				progresso = linha.substr(14).to_int()
+			elif linha.begins_with("obj:pago="):
+				pagos.append(linha.substr(9))
+		if indice >= 0:
+			var estado = {
+				"indice_atual": indice,
+				"progresso": progresso,
+				"recompensas_pagas": pagos,
+			}
+			_objetivo_sys.carregar_estado(estado)
+
 	return true
 
 func _ajustar_trabalhadores(posicoes: Array[Vector2]) -> void:
@@ -253,3 +284,5 @@ func novo_jogo() -> void:
 	if _player and is_instance_valid(_player):
 		_player.global_position = Vector2(640, 360)
 	_auto_save_timer = 0.0
+	if _objetivo_sys:
+		_objetivo_sys.zerar()

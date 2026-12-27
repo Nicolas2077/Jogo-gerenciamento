@@ -3,6 +3,7 @@ class_name ConstrucaoSystem
 
 signal construcao_criada(id: String, posicao: Vector2)
 signal aviso_exibido(mensagem: String)
+signal trabalhador_contratado()
 
 var building_definitions: Dictionary = {
 	"casa": preload("res://scripts/data/casa.tres"),
@@ -216,6 +217,7 @@ func contratar_trabalhador() -> bool:
 
 	trabalhadores_atual += 1
 	emit_signal("aviso_exibido", "Trabalhador contratado!")
+	emit_signal("trabalhador_contratado")
 	return true
 
 func _posicao_do_edificio(building_id: String) -> Vector2:
