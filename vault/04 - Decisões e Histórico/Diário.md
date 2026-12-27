@@ -81,6 +81,38 @@ tags: [historico, diario, sessoes]
 **Prova**: saída de todos os 9 testes colada nesta sessão; zero SCRIPT ERROR em todos os testes; test_main.gd confirma main.tscn carrega sem SCRIPT ERROR.
 **Próximo passo**: Conteúdo, balanceamento ou próximas funcionalidades (Tech Tree, economia, etc).
 
+## 2026-12-26 | f64792b | Adicao 3: Sistema de objetivos simples
+
+**Feito**:
+- Implementado Sistema 4 (Objetivos): `ObjetivoSystem` com lista ordenada, progresso, recompensa paga uma vez, sinais `objetivo_atualizado`/`objetivo_concluido`/`todos_objetivos_concluidos`, `salvar_estado`/`carregar_estado`/`zerar`.
+- Criados `objetivo_definition.gd` e 5 `.tres` (madeira, casa, trabalhador, fazenda, comida) com objetivo, quantidade e recompensa em dados.
+- HUD (`hud_visual.gd`): label do objetivo atual com progresso (ex: "Colete madeira 12/20"), não cobre o mapa, não rouba clique.
+- Save/load de objetivo (índice, progresso, recompensas pagas); load não paga recompensa de novo; `novo_jogo` chama `zerar()`.
+- `construcao_sistema.gd` emite `trabalhador_contratado()` ao contratar.
+- `tests/test_objetivos.gd` reescrito: 8 testes passando (caminho real madeira → casa → fazenda, save/load sem pagar de novo, novo jogo zera).
+
+**Arquivos criados/atualizados**:
+- `game/scripts/systems/objetivo_sistema.gd` (novo)
+- `game/scripts/data/objetivo_definition.gd` (novo)
+- `game/scripts/data/objetivo_coletar_madeira.tres` (novo)
+- `game/scripts/data/objetivo_construir_casa.tres` (novo)
+- `game/scripts/data/objetivo_construir_fazenda.tres` (novo)
+- `game/scripts/data/objetivo_contratar_trabalhador.tres` (novo)
+- `game/scripts/data/objetivo_juntar_comida.tres` (novo)
+- `game/tests/test_objetivos.gd` (novo)
+- `game/scripts/systems/construcao_sistema.gd` (alterado - sinal trabalhador_contratado)
+- `game/scripts/visuals/hud_visual.gd` (alterado - label objetivo)
+- `game/scripts/systems/save_system.gd` (alterado - salva/carrega objetivo)
+- `game/scenes/main.tscn` (alterado - ObjetivoSystem + label)
+- `game/run_all_tests.bat` (alterado - adiciona test_objetivos)
+- `vault/00 - Inicio/Estado atual.md` (atualizado)
+- `vault/04 - Decisões e Histórico/Diário.md` (esta entrada)
+- `vault/04 - Decisões e Histórico/Decisões.md` (nova entrada)
+
+**Testes**: 12/12 passando (exit code 0): main, movimento, coleta, recursos, trabalhadores, wasd, construcao, contratacao, save, fazenda, ferramentas, objetivos (8/8).
+**Prova**: saída de todos os testes colada; zero SCRIPT ERROR no headless da cena principal; commit f64792b pushado em origin/master.
+**Próximo passo**: conteúo, balanceamento ou próxima funcionalidade (Tech Tree, economia, etc).
+
 ---
 
 ## Template para novas entradas

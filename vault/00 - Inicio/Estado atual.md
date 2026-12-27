@@ -5,8 +5,8 @@ tags: [inicio, estado-atual, resumo]
 # Estado Atual
 
 > **Última atualização**: 2026-12-26  
-> **Último commit**: `2feca72` Adiciona icone do projeto e script de suite de testes.  
-> **Branch**: master (commitado, push pendente de permissao).
+> **Último commit**: `f64792b` Adicao 3: Sistema de objetivos simples (Colete madeira, Casa, Trabalhador, Fazenda, Comida).  
+> **Branch**: master (commitado e pushado em origin/master).
 
 ---
 
@@ -54,6 +54,14 @@ tags: [inicio, estado-atual, resumo]
 - `scripts/systems/save_system.gd`: salva/restaura o estagio de crescimento da fazenda na linha `build:fazenda=x,y,estagio`
 - Trabalhadores nao escolhem a mesma fazenda que outro trabalhador quando ha outra livre
 
+### Sistema de Objetivos [EXISTE] (Adicao 3)
+- `scripts/systems/objetivo_sistema.gd` (`class_name ObjetivoSystem`): lista ordenada de objetivos, progresso, recompensa paga uma única vez, sinais `objetivo_atualizado`, `objetivo_concluido`, `todos_objetivos_concluidos`, `salvar_estado`/`carregar_estado`/`zerar`.
+- `scripts/data/objetivo_definition.gd` + 5 `.tres`: colete 20 madeira, construa 1 Casa, contrate 1 trabalhador, construa 1 Fazenda, junte 10 comida (dados, não hardcoded).
+- HUD (`hud_visual.gd`): label do objetivo atual com progresso (ex: "Colete madeira 12/20"), não cobre o mapa, não rouba clique.
+- Save (`save_system.gd`): guarda índice, progresso e recompensas pagas; load não paga recompensa de novo nem retrocede objetivo concluído; `novo_jogo` chama `zerar()`.
+- `construcao_sistema.gd`: emite `trabalhador_contratado()` ao contratar.
+- `tests/test_objetivos.gd`: 8 testes (caminho real, save/load, novo jogo), exit code 0.
+
 ### Sistema de Ferramentas [EXISTE] (Adicao 2)
 - `scripts/data/ferramenta_definition.gd` (`class_name FerramentaDefinition`): id, nome, descricao, efeito, custo, tipo_recurso_afetado, bonus_velocidade
 - `scripts/data/machadinha.tres`: custo wood:5, stone:2, afeta madeira, bonus 0.5 (50% mais rapido)
@@ -90,6 +98,7 @@ tags: [inicio, estado-atual, resumo]
 - `tests/test_save.gd` ✓ (7/7, exit code 0)
 - `tests/test_fazenda.gd` ✓ (9/9, exit code 0)
 - `tests/test_ferramentas.gd` ✓ (11/11, exit code 0) — tempo real de coleta: jogador e worker, madeira sem/com machadinha, pedra com picareta, compra sem recurso nao desconta, save carrega ferramentas
+- `tests/test_objetivos.gd` ✓ (8/8, exit code 0) — caminho real (madeira → casa → fazenda), save/load não paga recompensa duas vezes, novo jogo zera objetivos
 - Godot headless (`--script tests/*.gd`) sem SCRIPT ERROR ✓
 
 ---

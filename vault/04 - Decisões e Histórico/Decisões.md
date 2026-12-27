@@ -100,6 +100,16 @@ tags: [historico, decisoes, registro]
 
 ---
 
+## 2026-12-26 | Adicao 3: Sistema de Objetivos simples | Objetivos em ordem com dados .tres
+
+**Decisão**: Implementar ObjetivoSystem com lista ordenada (colete madeira, construa casa, contrate trabalhador, construa fazenda, junte comida), objetivos/recompensas em .tres, HUD com label do objetivo, save/load de progresso, novo jogo zera objetivos.
+**Motivo**: Dar ao jogador um roteiro inicial e recompensas por marcos, seguindo "dados fora do código" e "um sistema, um arquivo".
+**Alternativas consideradas**: tech tree completo (adiado; objetivos são MVP mais curto).
+**Impacto**: `game/scripts/systems/objetivo_sistema.gd` (novo), `game/scripts/data/objetivo_definition.gd` + 5 `.tres` (novos), `game/tests/test_objetivos.gd` (novo), `game/scripts/systems/construcao_sistema.gd` (sinal trabalhador_contratado), `game/scripts/visuals/hud_visual.gd` (label), `game/scripts/systems/save_system.gd` (salva/carrega objetivo), `game/scenes/main.tscn` (nos ObjetivoSystem + label), `game/run_all_tests.bat` (adiciona teste).
+**Registro no vault**: [[Estado atual|00 - Inicio/Estado atual.md]], [[Diário|04 - Decisões e Histórico/Diário.md]]
+
+---
+
 ## Template para novas decisões
 
 ```
