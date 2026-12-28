@@ -214,6 +214,10 @@ func _process(delta: float) -> bool:
 				if not _main.get_node("FerramentaSystem").tem("espada"):
 					_falha("Espada nao foi comprada pela HUD")
 					return false
+				# Mochila com slot livre pro drop (sem perder a Espada)
+				for tipo_mochila in _inv.tipos_na_mochila().duplicate():
+					if tipo_mochila not in ["espada", "ferro", "essencia"]:
+						_inv.remover(tipo_mochila, _inv.consultar(tipo_mochila))
 				_drop_antes = {"ferro": _inv.consultar("ferro"), "comida": _inv.consultar("comida"), "essencia": _inv.consultar("essencia")}
 				_stage = 8
 				_timer = 0.0
@@ -283,6 +287,7 @@ func _process(delta: float) -> bool:
 				return false
 			print("PASS: Teste 12 - Folego recarrega perto da base")
 			# Save guarda ponte, espada, essencia e construcoes novas
+			_inv.remover("essencia", _inv.consultar("essencia"))
 			_inv.adicionar("essencia", 3)
 			var save = _main.get_node("SaveSystem")
 			save.salvar()

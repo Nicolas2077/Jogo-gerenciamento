@@ -10,7 +10,7 @@ const IlhaSystemScript = preload("res://scripts/systems/ilha_sistema.gd")
 @export var primeiro_surgimento: float = 45.0
 @export var maximo_inimigos: int = 14
 
-const TIPOS_POR_ILHA := ["gosma_ferro", "gosma_ferro", "guardiao_cristal", "lobo_gelo", "golem_vulcao", "sombra_coracao"]
+const TIPOS_POR_ILHA := ["gosma_ferro", "gosma_ferro", "guardiao_cristal", "lobo_gelo", "golem_vulcao", "sombra_coracao", "coruja_amanhecer"]
 const VARIANTES_POR_ILHA := [
 	["cogumelo_ambulante", "aranha_sombra"],
 	["javali_corrompido", "morcego_sombra", "aranha_sombra"],
@@ -18,14 +18,16 @@ const VARIANTES_POR_ILHA := [
 	["lobo_alfa", "morcego_sombra", "corvo_sombra"],
 	["elemental_cinzas", "sapo_venenoso", "javali_corrompido"],
 	["elemental_cinzas", "corvo_sombra", "morcego_sombra"],
+	["corvo_sombra", "javali_corrompido", "aranha_sombra"],
 ]
-const CENTROS_ILHAS := [Vector2(1920, 1920), Vector2(3200, 1920), Vector2(2560, 3028), Vector2(1280, 3028), Vector2(640, 1920), Vector2(1280, 812)]
+const CENTROS_ILHAS := [Vector2(1920, 1920), Vector2(3200, 1920), Vector2(2560, 3028), Vector2(1280, 3028), Vector2(640, 1920), Vector2(1280, 812), Vector2(2560, 812)]
 
 var _timer: float = 0.0
 var _contador: int = 0
 var _ilhas_visitadas: Dictionary = {}
 var _chefe_spawnado: bool = false
 var _chefe_final_spawnado: bool = false
+var _chefe_amanhecer_spawnado: bool = false
 
 func _ready() -> void:
 	_timer = primeiro_surgimento
@@ -89,6 +91,23 @@ func _verificar_ilhas() -> void:
 				var construcao3 = main.get_node_or_null("ConstrucaoSystem")
 				if construcao3:
 					construcao3.emit_signal("aviso_exibido", "A SOMBRA DO CORACAO despertou! Ela quer apagar sua chama!")
+
+	if ilha == 6 and not _chefe_amanhecer_spawnado:
+		var inventario3 = main.get_node_or_null("InventarioSystem")
+		_chefe_amanhecer_spawnado = true
+		if not inventario3 or inventario3.consultar("chefe_amanhecer_derrotado") <= 0:
+			var coruja = spawn_da_ilha(6, CENTROS_ILHAS[6])
+			if coruja:
+				coruja.eh_chefe = true
+				coruja.vida_maxima = 260
+				coruja.vida = 260
+				coruja.dano = 16
+				coruja.speed = 125.0
+				coruja.scale = Vector2(2.0, 2.0)
+				coruja.set_meta("chefe_amanhecer", true)
+				var construcao4 = main.get_node_or_null("ConstrucaoSystem")
+				if construcao4:
+					construcao4.emit_signal("aviso_exibido", "A CORUJA DO AMANHECER guarda o Orvalho Dourado!")
 
 func surgir() -> Node2D:
 	var main = get_parent()

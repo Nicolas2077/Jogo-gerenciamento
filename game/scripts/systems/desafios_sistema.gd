@@ -36,6 +36,10 @@ const DESAFIOS := [
 		"descricao": "Alimente criaturas 5 vezes no Comedouro", "recompensa": {"mel": 3, "essencia": 6}},
 	{"id": "celeiro_50", "nome": "Celeiro Cheio", "meta": 50, "metrica": "celeiro_total",
 		"descricao": "Guarde 50 itens no Tronco-Celeiro", "recompensa": {"tabua": 10}},
+	{"id": "anel_completo", "nome": "Anel Completo", "meta": 6, "metrica": "pontes",
+		"descricao": "Abra os 6 bosques em volta da Clareira", "recompensa": {"orvalho_dourado": 5, "essencia": 15}},
+	{"id": "orvalho_20", "nome": "Colheita do Amanhecer", "meta": 20, "metrica": "orvalho_coletado",
+		"descricao": "Colete 20 Orvalho Dourado", "recompensa": {"essencia_concentrada": 3}},
 ]
 
 var _timer: float = 0.0
@@ -63,7 +67,7 @@ func metrica_atual(metrica: String) -> int:
 		"pontes":
 			var total = 0
 			for c in main.get_children():
-				if c.get("building_id") in ["ponte", "ponte2", "ponte3", "ponte4", "ponte5"] and not c.is_queued_for_deletion():
+				if c.get("building_id") in ["ponte", "ponte2", "ponte3", "ponte4", "ponte5", "ponte6"] and not c.is_queued_for_deletion():
 					total += 1
 			return total
 		"construcoes":

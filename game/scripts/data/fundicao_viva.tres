@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "fundicao_viva"
+nome = "Fundição Viva"
+descricao = "Fornalha de raízes e carvão vivo que funde Ferro em Lingote do Coração"
+efeito = "A cada 18s: 3 Ferro viram 1 Lingote do Coração"
+custo = {"stone": 14, "carvao": 8, "ferro": 10}
+tamanho = Vector2i(3, 2)
+cor = Color(0.75, 0.4, 0.2, 1)
+producao_id = "lingote_coracao"
+producao_qtd = 1
+producao_intervalo = 18.0
+consome_id = "ferro"
+consome_qtd = 3
+categoria = "producao"
+nivel_clareira = 5

@@ -48,6 +48,14 @@ func coletar(qtd: int = 1) -> int:
 	if colhido > 0:
 		var res_name = definition.nome if definition else resource_id
 		emit_signal("coletado", colhido, res_name)
+		var sons_coleta = get_node_or_null("/root/Main/SonsSystem")
+		if sons_coleta:
+			sons_coleta.tocar("coleta")
+		if resource_id == "orvalho_dourado":
+			var main_orv = get_tree().get_root().find_child("Main", true, false)
+			var inv_orv = main_orv.get_node_or_null("InventarioSystem") if main_orv else null
+			if inv_orv:
+				inv_orv.adicionar("orvalho_coletado", colhido)
 		# Arvores da ilha nova exalam Essencia: o Espirito respira dela.
 		if resource_id == "essencia_concentrada":
 			var main_ess = get_tree().get_root().find_child("Main", true, false)

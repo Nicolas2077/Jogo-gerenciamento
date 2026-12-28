@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "oficina_celeste"
+nome = "Oficina Celeste"
+descricao = "Bancada avançada que monta Corações de Madeira em dobro"
+efeito = "A cada 20s: 1 Lingote do Coração vira 2 Corações de Madeira"
+custo = {"tabua": 16, "cristal": 6, "ferro": 8}
+tamanho = Vector2i(3, 2)
+cor = Color(0.55, 0.7, 0.95, 1)
+producao_id = "peca_robo"
+producao_qtd = 2
+producao_intervalo = 20.0
+consome_id = "lingote_coracao"
+consome_qtd = 1
+categoria = "producao"
+nivel_clareira = 5

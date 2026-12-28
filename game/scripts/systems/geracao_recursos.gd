@@ -36,6 +36,7 @@ func _ready() -> void:
 	_gerar(definicao_pedra, "stone", qtd_pedras, ocupadas, colocadas)
 	_gerar_ilha_nova(ocupadas)
 	_gerar_novos_recursos(ocupadas)
+	_gerar_amanhecer(ocupadas)
 
 func _gerar_ilha_nova(ocupadas: Array[Vector2] = []) -> void:
 	_ocupadas_fixas = ocupadas.duplicate()
@@ -43,7 +44,7 @@ func _gerar_ilha_nova(ocupadas: Array[Vector2] = []) -> void:
 	var definicao_madeira = load("res://scripts/data/wood.tres")
 	var definicao_pedra = load("res://scripts/data/stone.tres")
 	var definicao_ferro = load("res://scripts/data/ferro.tres")
-	for pos in [Vector2(1600, 160), Vector2(1856, 512), Vector2(2112, 192), Vector2(2368, 512)]:
+	for pos in [Vector2(1600, 160), Vector2(1856, 512), Vector2(2112, 192), Vector2(2368, 512), Vector2(2112, 384)]:
 		_criar_recurso(definicao_madeira, "wood", pos)
 	for pos in [Vector2(1728, 352), Vector2(2240, 384)]:
 		_criar_recurso(definicao_pedra, "stone", pos)
@@ -144,6 +145,16 @@ func _criar_recurso(definicao, resource_id: String, posicao: Vector2) -> void:
 	_proximo_indice += 1
 
 	get_parent().add_child.call_deferred(node)
+
+## Bosque do Amanhecer (nordeste): Orvalho Dourado e arvores claras.
+func _gerar_amanhecer(ocupadas: Array[Vector2]) -> void:
+	var definicao_orvalho = load("res://scripts/data/orvalho_dourado.tres")
+	var definicao_madeira = load("res://scripts/data/wood.tres")
+	var centro = IlhaScript.centro_ilha(6)
+	for desloc in [Vector2(-260, -180), Vector2(240, -200), Vector2(-40, 60), Vector2(280, 190), Vector2(-300, 210)]:
+		_criar_recurso(definicao_orvalho, "orvalho_dourado", centro + desloc)
+	for desloc in [Vector2(-140, -300), Vector2(150, -310), Vector2(-360, 20), Vector2(370, -30), Vector2(60, 320)]:
+		_criar_recurso(definicao_madeira, "wood", centro + desloc)
 
 ## Recursos novos da floresta antiga, cada um no bosque que faz
 ## sentido. Posicoes candidatas: se uma estiver perto demais de algo

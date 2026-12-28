@@ -61,6 +61,18 @@ const SKINS := [
 		"efeito": "Coleta 40% mais rapido, +100px de raio, voa 20% mais rapido", "vestido": Color(0.92, 0.3, 0.45),
 		"asa": Color(1.0, 0.75, 0.85, 0.9), "cabelo": Color(1.0, 0.85, 0.4),
 		"brilho": Color(1.0, 0.55, 0.65), "pausa_mult": 0.6, "raio_bonus": 100.0, "vel_mult": 1.2},
+	{"id": "amanhecer", "nome": "Vestido do Amanhecer", "missao": "Missao dificil: abra o Bosque do Amanhecer", "dica_curta": "Abra o Amanhecer",
+		"efeito": "Coleta 45% mais rapido e +120px de raio", "vestido": Color(1.0, 0.8, 0.35),
+		"asa": Color(1.0, 0.92, 0.7, 0.9), "cabelo": Color(0.95, 0.6, 0.25),
+		"brilho": Color(1.0, 0.85, 0.4), "pausa_mult": 0.55, "raio_bonus": 120.0, "vel_mult": 1.2},
+	{"id": "coruja", "nome": "Manto da Coruja", "missao": "Missao dificil: derrote a Coruja do Amanhecer", "dica_curta": "Derrote a Coruja",
+		"efeito": "Voa 30% mais rapido e enxerga +140px", "vestido": Color(0.55, 0.4, 0.7),
+		"asa": Color(0.8, 0.7, 1.0, 0.9), "cabelo": Color(0.35, 0.25, 0.5),
+		"brilho": Color(0.85, 0.7, 1.0), "pausa_mult": 0.6, "raio_bonus": 140.0, "vel_mult": 1.3},
+	{"id": "guardia_mor", "nome": "Uniforme da Guardia-Mor", "missao": "Missao dificil: monte 8 Guardioes", "dica_curta": "Monte 8 Guardioes",
+		"efeito": "Coleta 50% mais rapido", "vestido": Color(0.3, 0.55, 0.85),
+		"asa": Color(0.75, 0.9, 1.0, 0.9), "cabelo": Color(0.9, 0.9, 0.95),
+		"brilho": Color(0.6, 0.85, 1.0), "pausa_mult": 0.5, "raio_bonus": 80.0, "vel_mult": 1.15},
 ]
 var skin_equipada: String = "folha"
 var _timer_skins: float = 0.0
@@ -142,6 +154,9 @@ func _condicao_skin(skin_id: String) -> bool:
 		"geada": return _ponte_aberta("ponte3") and _conta("sombras_derrotadas") >= 20
 		"cinzas": return _ponte_aberta("ponte4") and _conta("robo_montado") >= 3
 		"coracao": return _conta("chefe_final_derrotado") > 0
+		"amanhecer": return _ponte_aberta("ponte6")
+		"coruja": return _conta("chefe_amanhecer_derrotado") > 0
+		"guardia_mor": return _conta("robo_montado") >= 8
 	return false
 
 ## Confere as missoes dificeis e desbloqueia a roupa na hora.

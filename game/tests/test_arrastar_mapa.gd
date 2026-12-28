@@ -123,10 +123,19 @@ func _initialize() -> void:
 	else:
 		print("FAIL: desbloquear ilha wood=", inv.consultar("wood"))
 		falhas += 1
-	if hud.viajar_ilha(1) and player.global_position.x > 1472.0:
-		print("PASS: viajou pra ilha desbloqueada (x=", int(player.global_position.x), ")")
+	if not hud.viajar_ilha(1):
+		print("PASS: sem Anel de Viagem nao ha viagem rapida (atravessa a ponte andando)")
 	else:
-		print("FAIL: viajar x=", player.global_position.x)
+		print("FAIL: viajou sem portal")
+		falhas += 1
+	var anel_casa = construcao.criar_no_construcao(construcao.building_definitions["portal_viagem"], player.global_position + Vector2(64, 0))
+	cena.add_child(anel_casa)
+	var anel_ferro = construcao.criar_no_construcao(construcao.building_definitions["portal_viagem"], Vector2(3200, 1920))
+	cena.add_child(anel_ferro)
+	if hud.viajar_ilha(1) and player.global_position.x > 1472.0:
+		print("PASS: com Anel nas duas pontas viajou pra ilha (x=", int(player.global_position.x), ")")
+	else:
+		print("FAIL: viajar pelo anel x=", player.global_position.x)
 		falhas += 1
 	if not hud.viajar_ilha(2):
 		print("PASS: ilha bloqueada nao viaja")
@@ -188,6 +197,7 @@ func _initialize() -> void:
 		falhas += 1
 	construtor.queue_free()
 	# --- Automacao na ilha do Ferro produzindo com Espirito na Clareira ---
+	player.global_position = anel_ferro.global_position
 	hud.viajar_ilha(0)
 	# Limpa drops do rastro/testes anteriores: a prova e a ilha
 	# automatizada produzindo sozinha, nao o Guardiao catando rastro.
@@ -237,8 +247,8 @@ func _initialize() -> void:
 	# --- Menu principal: progresso real, badge, relíquia descoberta ---
 	hud.abrir_menu("colecao")
 	var prog = hud.progresso_menu()
-	if hud.menu_aberto() and int(prog["ilhas"]) >= 2 and int(prog["ilhas_total"]) == 6 and int(prog["desafios_total"]) == 14 and int(prog["habilidades_total"]) == 12:
-		print("PASS: menu Colecao com progresso real (ilhas ", prog["ilhas"], "/6, desafios ", prog["desafios"], "/14, habilidades ", prog["habilidades"], "/12, pesquisa ", prog["pesquisa"], "/", prog["pesquisa_total"], ")")
+	if hud.menu_aberto() and int(prog["ilhas"]) >= 2 and int(prog["ilhas_total"]) == 7 and int(prog["desafios_total"]) == 16 and int(prog["habilidades_total"]) == 24:
+		print("PASS: menu Colecao com progresso real (ilhas ", prog["ilhas"], "/6, desafios ", prog["desafios"], "/14, habilidades ", prog["habilidades"], "/24, pesquisa ", prog["pesquisa"], "/", prog["pesquisa_total"], ")")
 	else:
 		print("FAIL: progresso menu=", prog)
 		falhas += 1

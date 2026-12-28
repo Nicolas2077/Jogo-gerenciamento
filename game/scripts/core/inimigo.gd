@@ -22,6 +22,7 @@ var _cooldown: float = 0.0
 var _morto: bool = false
 var maquina = MaquinaEstados.new("vagando")
 var comportamento: String = "agressivo"
+var fase_atual: int = 1  # chefe final: 1 -> 2 (66%) -> 3 (33%)
 var origem: Vector2 = Vector2.ZERO
 var _ameacas: Dictionary = {}
 var _timer_patrolha: float = 0.0
@@ -87,11 +88,47 @@ func receber_dano(qtd: int, atacante = null) -> void:
 	if _morto:
 		return
 	vida -= qtd
+	_verificar_fase_chefe()
 	if atacante != null:
 		registrar_ameaca(atacante, float(qtd) * 2.0)
 	if vida <= 0:
 		definir_estado("caido")
 		_morrer()
+
+## Chefe final em fases: metade da luta muda de verdade.
+## Fase 2 (<=66%): mais rapido e chama 2 sombras do Coracao.
+## Fase 3 (<=33%): cospe Essencia, dano maior, chama vermelha.
+func _verificar_fase_chefe() -> void:
+	if not has_meta("chefe_final") or vida <= 0:
+		return
+	var fracao = float(vida) / float(maxi(vida_maxima, 1))
+	var nova_fase = 3 if fracao <= 0.33 else (2 if fracao <= 0.66 else 1)
+	if nova_fase <= fase_atual:
+		return
+	fase_atual = nova_fase
+	var main = get_tree().get_root().find_child("Main", true, false)
+	var construcao = main.get_node_or_null("ConstrucaoSystem") if main else null
+	var sons_chefe = main.get_node_or_null("SonsSystem") if main else null
+	if sons_chefe:
+		sons_chefe.tocar("chefe")
+	if fase_atual == 2:
+		speed *= 1.35
+		modulate = Color(1.15, 0.8, 0.9)
+		var inimigos = main.get_node_or_null("InimigosSystem") if main else null
+		if inimigos:
+			inimigos.spawn_da_ilha(5, global_position + Vector2(-150, 60))
+			inimigos.spawn_da_ilha(5, global_position + Vector2(150, 60))
+		if construcao:
+			construcao.emit_signal("aviso_exibido", "A SOMBRA DO CORACAO entrou na FASE 2: chamou sombras e acelerou!")
+	elif fase_atual == 3:
+		dano += 8
+		speed *= 1.2
+		modulate = Color(1.3, 0.55, 0.55)
+		if definicao:
+			definicao.cospe = true
+			definicao.alcance_cuspe = 320.0
+		if construcao:
+			construcao.emit_signal("aviso_exibido", "FASE 3: a Sombra cospe Essencia e bate mais forte. Aguenta, chama!")
 
 func _morrer() -> void:
 	_morto = true
@@ -105,6 +142,8 @@ func _morrer() -> void:
 			var hab = main.get_node_or_null("HabilidadesSystem")
 			if hab and hab.tem("chama3"):
 				inventario.pegar_ou_chao("essencia", 2, global_position, "inimigo")
+			if hab and hab.tem("chama7"):
+				inventario.pegar_ou_chao("essencia", 2, global_position, "inimigo")
 			if eh_chefe:
 				inventario.pegar_ou_chao("cristal", 3, global_position, "inimigo")
 				inventario.pegar_ou_chao("essencia", 3, global_position, "inimigo")
@@ -112,6 +151,9 @@ func _morrer() -> void:
 				inventario.adicionar("chefe_derrotado", 1)
 				if has_meta("chefe_final"):
 					inventario.adicionar("chefe_final_derrotado", 1)
+				if has_meta("chefe_amanhecer"):
+					inventario.adicionar("chefe_amanhecer_derrotado", 1)
+					inventario.pegar_ou_chao("orvalho_dourado", 4, global_position, "inimigo")
 					inventario.pegar_ou_chao("essencia_concentrada", 3, global_position, "inimigo")
 		var inv_contador = main.get_node_or_null("InventarioSystem")
 		if inv_contador and not eh_chefe:

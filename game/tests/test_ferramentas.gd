@@ -94,10 +94,12 @@ func _process(delta: float) -> bool:
 			var tree = _main.get_node("Tree1")
 			_player._iniciar_coleta(tree)
 			var tempo_jogador_sem = _player._tempo_coleta_total
+			var clima_teste = _main.get_node_or_null("ClimaSystem")
+			var mult_estacao = clima_teste.mult_coleta() if clima_teste else 1.0
 			_player._esta_coletando = false
 			_player._alvo_coleta = null
 			print("Tempo jogador madeira SEM machadinha: " + str(tempo_jogador_sem))
-			if tempo_jogador_sem != 1.0:
+			if absf(tempo_jogador_sem - 1.0 / mult_estacao) > 0.001:
 				_falhou_com("Tempo jogador sem machadinha deveria ser 1.0, esta: " + str(tempo_jogador_sem))
 				return false
 			print("PASS: Teste 3 - Jogador coleta madeira em 1.0s sem ferramenta")
@@ -114,7 +116,7 @@ func _process(delta: float) -> bool:
 			w1._on_chegou(w1)  # simula chegada ao recurso
 			var tempo_worker_sem = w1._tempo_coleta_total
 			print("Tempo worker madeira SEM machadinha: " + str(tempo_worker_sem))
-			if absf(tempo_worker_sem - 0.6) > 0.001:
+			if absf(tempo_worker_sem - 0.6 / mult_estacao) > 0.001:
 				_falhou_com("Tempo worker Coletor sem machadinha deveria ser 0.6, esta: " + str(tempo_worker_sem))
 				return false
 			print("PASS: Teste 4 - Guardiao Coletor coleta madeira em 0.6s sem ferramenta (papel Coletor)")
@@ -155,7 +157,7 @@ func _process(delta: float) -> bool:
 			if tempo_jogador_com >= tempo_jogador_sem:
 				_falhou_com("Tempo jogador com machadinha (" + str(tempo_jogador_com) + ") nao e menor que sem (" + str(tempo_jogador_sem) + ")")
 				return false
-			if tempo_jogador_com != 0.5:
+			if absf(tempo_jogador_com - 0.5 / mult_estacao) > 0.001:
 				_falhou_com("Tempo jogador com machadinha deveria ser 0.5, esta: " + str(tempo_jogador_com))
 				return false
 			print("PASS: Teste 6 - Jogador coleta madeira mais rapido com machadinha: " + str(tempo_jogador_sem) + "s -> " + str(tempo_jogador_com) + "s")
@@ -171,7 +173,7 @@ func _process(delta: float) -> bool:
 			if tempo_worker_com >= tempo_worker_sem:
 				_falhou_com("Tempo worker com machadinha (" + str(tempo_worker_com) + ") nao e menor que sem (" + str(tempo_worker_sem) + ")")
 				return false
-			if absf(tempo_worker_com - 0.3) > 0.001:
+			if absf(tempo_worker_com - 0.3 / mult_estacao) > 0.001:
 				_falhou_com("Tempo worker Coletor com machadinha deveria ser 0.3, esta: " + str(tempo_worker_com))
 				return false
 			print("PASS: Teste 7 - Trabalhador coleta madeira mais rapido com machadinha: " + str(tempo_worker_sem) + "s -> " + str(tempo_worker_com) + "s")
@@ -197,7 +199,7 @@ func _process(delta: float) -> bool:
 			_player._esta_coletando = false
 			_player._alvo_coleta = null
 			print("Tempo jogador pedra COM picareta: " + str(tempo_jogador_pedra))
-			if tempo_jogador_pedra != 0.75:
+			if absf(tempo_jogador_pedra - 0.75 / mult_estacao) > 0.001:
 				_falhou_com("Tempo jogador pedra com picareta deveria ser 0.75, esta: " + str(tempo_jogador_pedra))
 				return false
 			print("PASS: Teste 8 - Jogador coleta pedra mais rapido com picareta: 1.5s -> " + str(tempo_jogador_pedra) + "s")
@@ -210,7 +212,7 @@ func _process(delta: float) -> bool:
 			w1._on_chegou(w1)  # simula chegada ao recurso
 			var tempo_worker_pedra = w1._tempo_coleta_total
 			print("Tempo worker pedra COM picareta: " + str(tempo_worker_pedra))
-			if absf(tempo_worker_pedra - 0.45) > 0.001:
+			if absf(tempo_worker_pedra - 0.45 / mult_estacao) > 0.001:
 				_falhou_com("Tempo worker Coletor pedra com picareta deveria ser 0.45 (0.75 x 0.6), esta: " + str(tempo_worker_pedra))
 				return false
 			print("PASS: Teste 9 - Trabalhador Coletor coleta pedra mais rapido com picareta: 1.5s -> " + str(tempo_worker_pedra) + "s")

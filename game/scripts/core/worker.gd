@@ -289,6 +289,8 @@ func get_speed() -> float:
 	var hab = main.get_node_or_null("HabilidadesSystem") if main else null
 	if hab and hab.tem("raiz1"):
 		resultado *= 1.2
+	if hab and hab.tem("raiz5"):
+		resultado *= 1.15
 	var tec2 = main.get_node_or_null("TecnologiaSystem") if main else null
 	if tec2 and tec2.pesquisada("guardioes_leves"):
 		resultado *= 1.2
@@ -315,6 +317,8 @@ func _atualizar_energia(delta: float) -> void:
 	var hab = main.get_node_or_null("HabilidadesSystem") if main else null
 	if hab and hab.tem("raiz2a"):
 		intervalo *= 2.0
+	if hab and hab.tem("raiz7"):
+		intervalo *= 1.5
 	if _timer_essencia >= intervalo:
 		_timer_essencia = 0.0
 		if _inventario and _inventario.consultar("essencia") > 0:
@@ -599,6 +603,9 @@ func _on_chegou(alvo: Node2D) -> void:
 				if _ferramenta_sys and _ferramenta_sys.has_method("bonus_multiplicador"):
 					_tempo_coleta_total *= _ferramenta_sys.bonus_multiplicador(_alvo_recurso.resource_id)
 				_tempo_coleta_total /= _bonus_especializacao()
+				var clima_coleta = get_node_or_null("/root/Main/ClimaSystem")
+				if clima_coleta:
+					_tempo_coleta_total /= clima_coleta.mult_coleta()
 				if papel == "coletor" and eh_robo:
 					_tempo_coleta_total *= 0.6
 		else:

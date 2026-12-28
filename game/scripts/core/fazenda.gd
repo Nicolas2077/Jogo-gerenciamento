@@ -25,8 +25,10 @@ func _process(delta: float) -> void:
         var main = get_tree().get_root().find_child("Main", true, false)
         if main:
             var clima = main.get_node_or_null("ClimaSystem")
-            if clima and clima.chovendo:
-                ritmo *= 1.5  # chuva acelera a plantacao
+            if clima:
+                ritmo *= clima.mult_horta()  # estacao: primavera farta, inverno lento
+                if clima.chovendo:
+                    ritmo *= 1.5  # chuva acelera a plantacao
             for w in main.get_tree().get_nodes_in_group("workers"):
                 if str(w.get("papel")) == "cuidador" and global_position.distance_to(w.global_position) < 260.0:
                     ritmo *= 1.6

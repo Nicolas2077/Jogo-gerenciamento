@@ -39,7 +39,7 @@ func _draw() -> void:
 		# Contorno
 		var cor_contorno = Color(0, 1, 0, 0.8) if valido else Color(1, 0, 0, 0.8)
 		draw_rect(Rect2(offset, Vector2(w, h)), cor_contorno, false, 2)
-	elif building_id in ["ponte", "ponte2", "ponte3", "ponte4", "ponte5"]:
+	elif building_id in ["ponte", "ponte2", "ponte3", "ponte4", "ponte5", "ponte6"]:
 		# Tabuas sobre a agua, com corrimão dos dois lados.
 		draw_rect(Rect2(offset, Vector2(w, h)), Color(0.55, 0.38, 0.22, 1))
 		for i in range(7):
@@ -47,6 +47,20 @@ func _draw() -> void:
 			draw_line(Vector2(x, offset.y + 4), Vector2(x, offset.y + h - 4), Color(0.4, 0.26, 0.14, 1), 3.0)
 		draw_line(Vector2(offset.x, offset.y + 6), Vector2(offset.x + w, offset.y + 6), Color(0.35, 0.22, 0.12, 1), 5.0)
 		draw_line(Vector2(offset.x, offset.y + h - 6), Vector2(offset.x + w, offset.y + h - 6), Color(0.35, 0.22, 0.12, 1), 5.0)
+	elif building_id == "portal_viagem":
+		# Anel de pedra no chao com runas e vortice de Essencia:
+		# equipamento de viagem, pisa em cima e aperta E.
+		draw_circle(Vector2(0, 4), 46, Color(0, 0, 0, 0.25))
+		draw_circle(Vector2(0, 0), 44, Color(0.32, 0.34, 0.42, 1))
+		draw_circle(Vector2(0, 0), 36, Color(0.16, 0.35, 0.45, 1))
+		var pulso_portal = 1.0 + sin(Time.get_ticks_msec() / 260.0) * 0.08
+		draw_circle(Vector2(0, 0), 28 * pulso_portal, Color(0.35, 0.8, 0.95, 0.75))
+		draw_circle(Vector2(0, 0), 18 * pulso_portal, Color(0.65, 0.95, 1.0, 0.85))
+		draw_circle(Vector2(0, 0), 8, Color(1, 1, 1, 0.95))
+		for ang_p in range(0, 360, 45):
+			var dir_p = Vector2.from_angle(deg_to_rad(float(ang_p) + Time.get_ticks_msec() / 40.0))
+			draw_circle(dir_p * 40, 5, Color(0.55, 0.9, 1.0, 1))
+			draw_circle(Vector2.from_angle(deg_to_rad(float(ang_p))) * 44, 6, Color(0.5, 0.52, 0.6, 1))
 	elif building_id == "serraria":
 		draw_rect(Rect2(offset + Vector2(3, 3), Vector2(w, h)), Color(0, 0, 0, 0.3))
 		draw_rect(Rect2(offset, Vector2(w, h)), Color(0.62, 0.44, 0.24, 1))
@@ -101,7 +115,7 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(-11, 8), Vector2(0, -26 * pulso), Vector2(11, 8)]), Color(1.0, 0.58, 0.2, 0.95))
 		draw_colored_polygon(PackedVector2Array([Vector2(-6, 8), Vector2(0, -15 * pulso), Vector2(6, 8)]), Color(1.0, 0.85, 0.4, 1))
 		draw_circle(Vector2(0, -2), 16, Color(1.0, 0.75, 0.3, 0.18))
-	elif building_id in ["apiario", "estufa", "poco", "porto_pesca", "torre_vigia", "muralha", "forno", "forja", "celeiro", "biblioteca", "laboratorio", "bau_grande", "estabulo_guardioes", "comedouro", "tronco_flutuante"]:
+	elif building_id in ["apiario", "estufa", "poco", "porto_pesca", "torre_vigia", "muralha", "forno", "forja", "celeiro", "biblioteca", "laboratorio", "bau_grande", "estabulo_guardioes", "comedouro", "tronco_flutuante", "fundicao_viva", "oficina_celeste", "destilaria_amanhecer", "estufa_amanhecer", "torre_amanhecer", "altar_amanhecer"]:
 		# Construcoes novas: base de madeira/pedra na cor dos dados +
 		# simbolo simples do papel (telhado, circulo ou grade).
 		draw_rect(Rect2(offset + Vector2(3, 3), Vector2(w, h)), Color(0, 0, 0, 0.3))
@@ -133,7 +147,7 @@ func _draw() -> void:
 			draw_line(Vector2(-24, -8), Vector2(-24, -30), Color(0.42, 0.3, 0.18, 1), 5.0)
 			draw_line(Vector2(24, -8), Vector2(24, -30), Color(0.42, 0.3, 0.18, 1), 5.0)
 			draw_circle(Vector2(0, -34), 6, Color(0.55, 0.9, 0.75, 1))
-		elif building_id == "torre_vigia":
+		elif building_id in ["torre_vigia", "torre_amanhecer"]:
 			draw_rect(Rect2(-8, -34, 16, 34), Color(0.5, 0.38, 0.25, 1))
 			draw_circle(Vector2(0, -38), 7, Color(0.95, 0.8, 0.4, 1))
 		else:

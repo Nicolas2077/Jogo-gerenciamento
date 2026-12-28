@@ -75,14 +75,20 @@ func folego_maximo() -> float:
 		bonus_colecao += 30.0
 	if _colecao("reliquia_essencia_primordial"):
 		bonus_colecao += 30.0
-	return base + (50.0 if _hab("vento1") else 0.0) + bonus_equip + bonus_colecao
+	if _colecao("emblema_amanhecer"):
+		bonus_colecao += 20.0
+	if _colecao("reliquia_orvalho_primordial"):
+		bonus_colecao += 40.0
+	return base + (50.0 if _hab("vento1") else 0.0) + (40.0 if _hab("vento5") else 0.0) + (30.0 if _hab("vento7") else 0.0) + bonus_equip + bonus_colecao
 
 func get_speed() -> float:
-	var resultado = speed * (1.25 if _hab("vento2a") else 1.0)
+	var resultado = speed * (1.25 if _hab("vento2a") else 1.0) * (1.15 if _hab("vento4") else 1.0) * (1.10 if _hab("vento7") else 1.0)
 	if _colecao("emblema_amigo_bichinhos"):
 		resultado *= 1.05
 	if _colecao("reliquia_biblioteca_viva"):
 		resultado *= 1.10
+	if _colecao("emblema_quatro_estacoes"):
+		resultado *= 1.08
 	var equipamentos = get_node_or_null("/root/Main/EquipamentosSystem")
 	if equipamentos and equipamentos.equipado_id("botas") == "botas_fibra":
 		resultado *= 1.2  # Botas de Fibra
@@ -99,6 +105,10 @@ func receber_dano(qtd: int, _atacante = null) -> void:
 		defesa += 2
 	if _colecao("reliquia_obsidiana_viva"):
 		defesa += 3
+	if _colecao("reliquia_lingote_coracao"):
+		defesa += 4
+	if _hab("chama6"):
+		defesa += 2
 	vida -= maxi(1, qtd - defesa)
 	if vida <= 0:
 		definir_estado("caido")
@@ -150,12 +160,16 @@ func _atualizar_folego(delta: float) -> void:
 		dreno *= 1.0 + 0.25 * float(maxi(IlhaSystemScript.lado(global_position), 0))
 		if _hab("vento3"):
 			dreno *= 0.5
+		if _hab("vento6"):
+			dreno *= 0.75
 		var equipamentos = get_node_or_null("/root/Main/EquipamentosSystem")
 		if equipamentos and equipamentos.equipado_id("acessorio") == "amuleto_essencia":
 			dreno *= 0.75
 		var clima = get_node_or_null("/root/Main/ClimaSystem")
-		if clima and clima.chovendo:
-			dreno *= 1.8  # a chuva apaga a chama mais rapido
+		if clima:
+			dreno *= clima.mult_folego()  # estacao: inverno aperta, verao rende
+			if clima.chovendo:
+				dreno *= 1.8  # a chuva apaga a chama mais rapido
 		if equipamentos and equipamentos.equipado_id("acessorio") == "tocha_mao":
 			dreno *= 0.8  # Tocha de Mao ilumina e protege a chama
 		var tec = get_node_or_null("/root/Main/TecnologiaSystem")
@@ -323,6 +337,8 @@ func _tentar_golpe() -> void:
 			dano_golpe += 15
 		if _hab("chama1"):
 			dano_golpe += 10
+		if _hab("chama4"):
+			dano_golpe += 8
 		var alvo_golpe = _alvo_ataque
 		definir_estado("atacando")
 		if _colecao("emblema_chama_valente"):
@@ -331,6 +347,10 @@ func _tentar_golpe() -> void:
 			dano_golpe += 8
 		if _colecao("reliquia_essencia_primordial"):
 			dano_golpe += 12
+		if _colecao("emblema_coruja"):
+			dano_golpe += 5
+		if _colecao("reliquia_orvalho_primordial"):
+			dano_golpe += 8
 		alvo_golpe.receber_dano(dano_golpe, self)
 		if (arma and arma.id == "cajado") or (_hab("chama2b") and is_instance_valid(alvo_golpe)):
 			for outro in get_tree().get_nodes_in_group("inimigos"):
@@ -420,12 +440,17 @@ func _iniciar_coleta(recurso) -> void:
 		_tempo_coleta_total = recurso.definition.tempo_coleta
 	else:
 		_tempo_coleta_total = 1.0
+	var clima_coleta = get_node_or_null("/root/Main/ClimaSystem")
+	if clima_coleta:
+		_tempo_coleta_total /= clima_coleta.mult_coleta()  # estacao mexe na coleta
 
 	# Aplica bonus da ferramenta (coleta mais rapida) - sempre, independente de ter definicao
 	if not _ferramenta_sys:
 		_ferramenta_sys = get_node_or_null("/root/Main/FerramentaSystem")
 	if _ferramenta_sys and _ferramenta_sys.has_method("bonus_multiplicador"):
 		_tempo_coleta_total *= _ferramenta_sys.bonus_multiplicador(recurso.resource_id)
+	if _hab("raiz4"):
+		_tempo_coleta_total *= 0.75
 
 func _cancelar_coleta_atual() -> void:
 	if _esta_coletando or _alvo_coleta != null:

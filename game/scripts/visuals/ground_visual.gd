@@ -16,6 +16,7 @@ const BIOMAS := [
 	[Color(0.88, 0.93, 0.97, 1), Color(0.8, 0.88, 0.94, 1)],
 	[Color(0.32, 0.24, 0.22, 1), Color(0.27, 0.2, 0.19, 1)],
 	[Color(0.16, 0.42, 0.28, 1), Color(0.13, 0.36, 0.24, 1)],
+	[Color(0.62, 0.78, 0.34, 1), Color(0.55, 0.72, 0.3, 1)],  # Amanhecer dourado
 ]
 const AGUA := Color(0.15, 0.48, 0.82, 1)
 const AGUA_CLARA := Color(0.2, 0.56, 0.88, 1)
@@ -58,11 +59,9 @@ func _assar() -> void:
 			var centro = Vector2(x * tile_size + tile_size / 2.0, y * tile_size + tile_size / 2.0)
 			var ilha = IlhaScript.lado(centro)
 			if ilha < 0:
-				# Mar com ondinhas e lugar da ilha futura marcado de leve.
+				# Mar com ondinhas.
 				if (x * 13 + y * 7) % 11 == 0:
 					_linha(centro + Vector2(-9, 0), centro + Vector2(9, 0), Color(1, 1, 1, 0.35), 2.0)
-				if centro.distance_to(IlhaScript.CENTRO_FUTURA) < 500.0 and (x + y) % 2 == 0:
-					_img.fill_rect(Rect2i(x * tile_size, y * tile_size, tile_size, tile_size), AGUA_CLARA)
 				continue
 			var cores = BIOMAS[ilha]
 			var color = cores[0].lerp(cores[1], 0.35) if (x + y) % 2 else cores[0]
@@ -90,7 +89,7 @@ func _assar() -> void:
 				_circulo(base + Vector2(-8, 4), 8, Color(0.18, 0.58, 0.26, 1))
 				_circulo(base + Vector2(8, 4), 8, Color(0.2, 0.62, 0.28, 1))
 	# Trilha de terra do centro da Clareira ate cada ponte.
-	for i in range(1, 6):
+	for i in range(1, 7):
 		var dir = IlhaScript.direcao_ilha(i)
 		var p = IlhaScript.CENTRO + dir * 60.0
 		while p.distance_to(IlhaScript.CENTRO) < 560.0:

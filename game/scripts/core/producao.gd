@@ -62,6 +62,15 @@ func _process(delta: float) -> void:
 func produzir_ciclo() -> String:
 	if not _def or not _inventario or _def.producao_id == "":
 		return ""
+	var resultado = _produzir_ciclo_real()
+	if resultado != "":
+		_inventario.adicionar("producao_" + building_id, 1)
+		var sons = get_node_or_null("/root/Main/SonsSystem")
+		if sons:
+			sons.tocar("producao")
+	return resultado
+
+func _produzir_ciclo_real() -> String:
 	if _def.consome_id != "" and _def.consome_qtd > 0:
 		var no_estoque = int(estoque.get(_def.consome_id, 0))
 		if _inventario.consultar(_def.consome_id) + no_estoque >= _def.consome_qtd:

@@ -263,6 +263,9 @@ func pegar(item_id: String, qtd: int) -> bool:
 		adicionar("equip_" + item_id, qtd)
 	else:
 		adicionar(item_id, qtd)
+	var sons_pegar = get_node_or_null("/root/Main/SonsSystem")
+	if sons_pegar:
+		sons_pegar.tocar("pegar")
 	return true
 
 ## Drop de verdade: item fisico no chao com icone e nome ao chegar
@@ -281,6 +284,9 @@ func dropar_no_chao(item_id: String, qtd: int, pos: Vector2, reservado_para: Nod
 	item.reservado_para = reservado_para
 	item.global_position = pos + Vector2(randf_range(-18, 18), randf_range(10, 28))
 	main.add_child(item)
+	var sons_drop = main.get_node_or_null("SonsSystem")
+	if sons_drop:
+		sons_drop.tocar("drop")
 	return item
 
 ## Compat: drop sempre nasce no chao (nunca entra direto).

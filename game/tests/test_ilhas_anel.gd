@@ -18,8 +18,8 @@ func _initialize() -> void:
 		var d = IlhaScript.centro_ilha(i).distance_to(IlhaScript.CENTRO)
 		if absf(d - 1280.0) > 2.0 or IlhaScript.lado(IlhaScript.centro_ilha(i)) != i:
 			em_volta = false
-	if em_volta and IlhaScript.lado(IlhaScript.CENTRO_FUTURA) == -1:
-		print("PASS: 5 bosques em anel a 1280px da principal + lugar da ilha futura livre")
+	if em_volta and IlhaScript.lado(IlhaScript.CENTRO_FUTURA) == 6:
+		print("PASS: 5 bosques em anel a 1280px da principal + Amanhecer a nordeste")
 	else:
 		print("FAIL: anel torto"); falhas += 1
 	if IlhaScript.lado(IlhaScript.centro_ponte("ponte")) == -1:
@@ -105,9 +105,17 @@ func _initialize() -> void:
 		print("PASS: Espirito atravessou a ponte radial e chegou no Bosque do Ferro")
 	else:
 		print("FAIL: nao atravessou, parou em ", player.global_position); falhas += 1
-	# Viajar pelo mapa volta pra principal
+	# Sem Anel nao viaja; com Anel nas duas pontas volta pra principal
+	if not hud.viajar_ilha(0):
+		print("PASS: sem Anel de Viagem nao ha viagem rapida")
+	else:
+		print("FAIL: viajou sem portal"); falhas += 1
+	var anel_ferro2 = construcao.criar_no_construcao(construcao.building_definitions["portal_viagem"], player.global_position + Vector2(64, 0))
+	cena.add_child(anel_ferro2)
+	var anel_casa2 = construcao.criar_no_construcao(construcao.building_definitions["portal_viagem"], IlhaScript.CENTRO + Vector2(128, 0))
+	cena.add_child(anel_casa2)
 	if hud.viajar_ilha(0) and IlhaScript.lado(player.global_position) == 0:
-		print("PASS: Viajar no mapa volta pra Clareira central")
+		print("PASS: Anel de Viagem leva de volta pra Clareira central")
 	else:
 		print("FAIL: viajar pra principal"); falhas += 1
 	if falhas == 0:

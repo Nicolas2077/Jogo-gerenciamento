@@ -200,7 +200,7 @@ func _draw_generico() -> void:
 	if _parent_resource and _parent_resource.definition:
 		cor = _parent_resource.definition.cor
 	draw_circle(Vector2(0, 14), 13, Color(0, 0, 0, 0.25))
-	if resource_type in ["cogumelo", "erva_medicinal", "flor_luminosa", "fibra", "semente", "mel"]:
+	if resource_type in ["cogumelo", "erva_medicinal", "flor_luminosa", "fibra", "semente", "mel", "orvalho_dourado"]:
 		draw_line(Vector2(0, 14), Vector2(0, -8), Color(0.3, 0.55, 0.25), 4.0)
 		draw_circle(Vector2(0, -14), 12, cor)
 		draw_circle(Vector2(-10, -6), 7, cor.darkened(0.15))

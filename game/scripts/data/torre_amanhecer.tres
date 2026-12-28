@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "torre_amanhecer"
+nome = "Torre do Amanhecer"
+descricao = "Torre dourada que fere sombras longe e recarrega o Fôlego perto"
+efeito = "25 de dano em sombras a até 340px; recarrega Fôlego a até 320px"
+custo = {"stone": 16, "tabua": 10, "cristal": 6}
+tamanho = Vector2i(2, 2)
+cor = Color(0.95, 0.75, 0.35, 1)
+producao_intervalo = 1.2
+raio_folego = 320.0
+dano_defesa = 25
+raio_defesa = 340.0
+categoria = "especial"
+nivel_clareira = 6

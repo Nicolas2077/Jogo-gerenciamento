@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "destilaria_amanhecer"
+nome = "Destilaria do Amanhecer"
+descricao = "Destila Orvalho Dourado em Essência Concentrada"
+efeito = "A cada 20s: 2 Orvalho Dourado viram 1 Essência Concentrada"
+custo = {"vidro": 8, "tabua": 10, "cristal": 4}
+tamanho = Vector2i(3, 2)
+cor = Color(0.95, 0.78, 0.35, 1)
+producao_id = "essencia_concentrada"
+producao_qtd = 1
+producao_intervalo = 20.0
+consome_id = "orvalho_dourado"
+consome_qtd = 2
+categoria = "producao"
+nivel_clareira = 6
